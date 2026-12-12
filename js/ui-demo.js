@@ -28,7 +28,7 @@
   const AIM = [['pro', '系统', '上下文弹窗', '学习 · 猜数字；针对辅导 · 连续 2 次未通过'], ['amb', '系统提供，学生点选', '内容旁的快捷提问，就地回答', '学习 · 每节正文下方；练习与辅导的题目下方'],
     ['ond', '学生', '顶栏固定入口，打开对话', '所有页面（答题中只解答规则）'], ['ref', '系统，在任务结束后', '回顾卡片', '练习结果 · 高自信错误；进阶练习 · 单题解析']];
   A.acts.aidemo = (d) => { const m = d.m;
-    if (m === 'ond') { A.U.drawer = 'chat'; return; }
+    if (m === 'ond') return A.acts.chat();
     if (m === 'ref') return A.acts.scene({ id: 'misc' });
     fresh('F');
     A.S.guide = false;
@@ -62,7 +62,7 @@
       <div class="demo-sec"><h3>异常情况演示</h3><label class="swt"><input type="checkbox" data-chk="llm"${S.flags.llmBad ? ' checked' : ''}><span><b>模拟大模型输出不合规</b><br><span class="muted small">模型推荐了内容库之外的练习。规则校验会拒绝该输出并按规则回退，可在「练习结果 → 查看评估依据」中看到。需在进阶练习开始前打开。</span></span></label></div>
       <div class="demo-sec"><h3>真实与模拟</h3><table class="tbl"><thead><tr><th>模块</th><th>演示版本</th></tr></thead><tbody>
         <tr><td>判题（填空题、手写代码）</td><td><span class="tag green">真实</span> 浏览器内解释执行</td></tr><tr><td>能力评估、学习路径</td><td><span class="tag green">真实</span> 固定规则实时计算</td></tr>
-        <tr><td>评估说明、辅导话术</td><td><span class="tag gold">模拟</span> 预设文本，代替大模型</td></tr><tr><td>小证的回答（四种方式）</td><td><span class="tag gold">模拟</span> 预设问答，部分读取作答记录</td></tr><tr><td>小证的触发条件</td><td><span class="tag green">真实</span> 按作答行为实时判断</td></tr>
+        <tr><td>评估说明、辅导话术</td><td><span class="tag gold">模拟</span> 预设文本，代替大模型</td></tr><tr><td>小证答疑</td><td>自由提问可接入 DeepSeek。离线时使用课程问答，检测和判题沿用本地规则</td></tr><tr><td>小证的触发条件</td><td><span class="tag green">真实</span> 按作答行为实时判断</td></tr>
         <tr><td>文字作答评阅</td><td><span class="tag gold">模拟</span> 关键词规则</td></tr><tr><td>其余知识点、账号</td><td><span class="tag gold">模拟</span> 静态数据</td></tr></tbody></table></div>`;
     return { title: '演示台', sub: '仅供汇报使用', body, cls: 'wide', foot: `<div class="rowbtns"><button class="btn ghost sm" data-act="restart">清空记录，重新开始</button><span class="sp"></span><span class="faint small">当前：${D.PERSONAS[S.persona].name} · ${st.name}</span></div>` }; };
 

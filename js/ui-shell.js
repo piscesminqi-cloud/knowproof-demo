@@ -50,7 +50,7 @@
     centerCurrentStep();
     app.querySelectorAll('.main details.fold').forEach((d, i) => { d.dataset.fold = S.stage + i; d.open = !!A.U.folds[S.stage + i]; });
     if (fk) { const el = app.querySelector(fk.sel); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(fk.s, fk.e); } catch (e) { /* 部分输入框不支持选区 */ } } }
-    const nb = document.getElementById('drawer-b'); if (nb) { if (A.U.drawer === 'chat') nb.scrollTop = nb.scrollHeight; else if (A.U.drawer === 'ev' && A.U.focusEv && A._drawer !== 'ev') { const t = nb.querySelector('.evi.focus'); if (t) t.scrollIntoView({ block: 'center' }); } else nb.scrollTop = keep; }
+    const nb = document.getElementById('drawer-b'); if (nb) { if (A.U.drawer === 'chat') nb.scrollTop = A.chatHasTurns() ? nb.scrollHeight : 0; else if (A.U.drawer === 'ev' && A.U.focusEv && A._drawer !== 'ev') { const t = nb.querySelector('.evi.focus'); if (t) t.scrollIntoView({ block: 'center' }); } else nb.scrollTop = keep; }
     if (A.U.drawer && A.U.drawer !== A._drawer) {
       A._opener = A._opener || (ae && ae.dataset ? { ...ae.dataset } : null);
       app.querySelector('.drawer .x')?.focus({ preventScroll: true });
@@ -68,6 +68,10 @@
     if (A._top) { window.scrollTo({ top:0, behavior:'instant' }); A._top = false;
       if (!A.tour && !A.U.drawer) app.querySelector('main')?.focus({ preventScroll:true }); }
     if (A._focus) { const t = app.querySelector(A._focus); if (t) t.scrollIntoView({ block: 'center' }); A._focus = null; }
+    if (A._focusChat) {
+      if (A.U.drawer === 'chat') app.querySelector('[data-in="chat"]')?.focus({ preventScroll:true });
+      A._focusChat = false;
+    }
     A.tourFocus?.();
   };
 
@@ -103,7 +107,7 @@
     if (e.defaultPrevented || A.tour) return;
     if (e.key === 'Escape' && A.U.drawer) { A.U.drawer = null; A.render(); }
     else if (e.key === 'Tab' && t.dataset && t.dataset.src && !t.readOnly) { e.preventDefault(); const s = t.selectionStart; t.setRangeText('    ', s, t.selectionEnd, 'end'); A.edInput(t); A.queueSave(); }
-    else if (e.key === 'Enter' && !e.isComposing && t.dataset && t.dataset.enter) { e.preventDefault(); if (A.acts[t.dataset.enter]({ v: 'go' }, t) !== false) { A.save(); A.render(); } } });
+    else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && t.dataset && t.dataset.enter) { e.preventDefault(); if (A.acts[t.dataset.enter]({ v: 'go' }, t) !== false) { A.save(); A.render(); } } });
 
   A.S = A.load(); A.U = A.restoreU(); A.render();
 })();

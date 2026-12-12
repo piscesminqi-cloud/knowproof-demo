@@ -48,6 +48,7 @@
     half: '<circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 0 0 15z" fill="currentColor"/>', skip: '<path d="M7 12h10"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    chev: '<path d="m9 5 7 7-7 7"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', chat: '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/>',
     back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     play: '<path d="M8 5.5v13l10-6.5z" fill="currentColor"/>', send: '<path d="M4 12l16-7-6 16-3-7z"/>',
@@ -59,8 +60,8 @@
   /* 品牌标识：一枚缺角的印章，里面是 K 与对勾（知 Know + 证 Proof）；折角表示「凭证」 */
   /* 标识：一枚朱红印章，白文「证」。言字旁写成一个对勾；右边的「正」五画，对应五项能力 */
   A.logo = (w) => `<svg class="logo" width="${w || 36}" height="${w || 36}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="kp-seal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4553f"/><stop offset="1" stop-color="#c8321f"/></linearGradient></defs><path d="M17 4h30a13 13 0 0 1 13 13v30a13 13 0 0 1-13 13H17A13 13 0 0 1 4 47V17A13 13 0 0 1 17 4z" fill="url(#kp-seal)"/><rect x="7.6" y="7.6" width="48.8" height="48.8" rx="10" fill="none" stroke="#fffaf3" stroke-opacity=".42" stroke-width="1.3"/><g transform="translate(32 32.5) scale(.87) translate(-31.4 -31)" fill="none" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13.5l4.2 3.4M28 16h23.5M39.8 16v31M39.8 31h10.2M31 31v16M25.5 47h28.5" stroke="#fffaf3"/><path d="M8 32.5l6.2 13 8-18.5" stroke="#f5cc6e"/></g></svg>`;
-  /* AI 助教「小证」的头像：一枚圆形的小印；四种出现方式各带一个标签 */
-  A.xz = (cls) => `<span class="xz${cls ? ' ' + cls : ''}" aria-hidden="true">证</span>`;
+  /* 小证在页头、课程提示和对话中使用同一张插画 */
+  A.xz = (cls = '') => `<span class="xz ${cls}" aria-hidden="true"><img src="assets/xiaozheng.png" alt=""></span>`;
   A.MODES = { pro: ['主动介入', 'Proactive', '系统发现你卡住时，主动弹出来问一句'], amb: ['环境式辅助', 'Ambient', '题目、代码旁边的快捷提问，就地回答'],
     ond: ['主动请求', 'On-demand', '顶栏的「问小证」，随时可以提问'], ref: ['反思式介入', 'Reflective', '做完之后的一张回顾卡片'] };
   A.mode = (k) => `<span class="aim aim-${k}">${A.xz('sm')}<b>小证</b><i>${A.MODES[k][0]}</i></span>`;

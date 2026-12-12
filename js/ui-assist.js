@@ -3,7 +3,7 @@
  *   环境式辅助 Ambient     A.amb()   题目、代码旁边的快捷提问：点一下，就地回答
  *   主动请求   On-demand   A.fab()   顶栏固定入口，打开对话抽屉自由提问
  *   反思式介入 Reflective  A.refl()  任务结束后的回顾卡片
- * 演示版本没有接入大模型，回答来自 data-lesson.js 中的预设内容，部分条目会读取当前的作答记录。 */
+ * 课内快捷提问与评估依据保留本地规则。自由对话在 ui-chat.js 中接入 DeepSeek。 */
 (function () {
   const A = window.A, D = A.D, K = A.K, esc = A.esc, QA = A.L.QA;
   const qa = (id) => QA.find((x) => x.id === id);
@@ -14,7 +14,7 @@
   const quiet = A.quiet = () => { const S = A.S; return (S.stage === 'rapid' && !S.rapid.done) || (S.stage === 'deep' && !S.deep.done) || (S.stage === 'verify' && (!S.verify.status || A.U.redo)) || (S.stage === 'path' && !!A.U.pathTask); };
   const context = () => { const S = A.S, st = S.stage, c = S.support.cur;
     if (st === 'home') return K.proven(S) ? ['「二分查找」已掌握，「二分答案」「离散化」已解锁。', ['mastery', 'pending']] : S.started ? [`「二分查找」进行到「${(D.STAGES.find(s=>s.id===S.resumeAt) || D.STAGES[S.reached]).name}」，可以从上次的位置继续。`, ['mastery', 'pending']]
-      : ['先从猜数字开始，有疑问可以问我。', ['what', 'mastery', 'pending']];
+      : ['从猜数字开始，看看二分查找是怎么缩小范围的。', ['guess', 'what', 'mastery']];
     if (st === 'material') return ['阅读中有不理解的地方，可以随时提问。', ['guess', 'plus1', 'sorted', 'tpl', 'overflow']];
     if (st === 'rapid') return S.rapid.done ? ['基础练习已提交。', ['prelim']] : ['练习期间只解答与题意、规则有关的问题。', ['conf', 'skip']];
     if (st === 'state') return ['可以询问评估结果的依据。', ['whylabel', 'prelim', 'noexp']];
@@ -58,27 +58,6 @@
   A.refl = (title, body) => `<section class="card refl"><div class="refl-h">${A.mode('ref')}<h3>${title}</h3></div>${body}</section>`;
 
   // 固定在页头，避免遮挡代码或提交按钮。
-  A.fab = () => `<button class="tbtn ask" data-act="chat" aria-label="问小证" title="${quiet() ? '答题时只解答题意和规则' : '问小证'}">${A.xz('sm')}问小证</button>`;
-  const tokens = (html) => html.match(/<[^>]+>|&[a-z#0-9]+;|[\s\S]/g) || [];
-  const stream = (m) => { m.tok = tokens(m.html); m.shown = 0; m.think = false;
-    const tick = () => { if (!A.U.chat.includes(m)) return; m.shown = Math.min(m.tok.length, m.shown + 2); const el = document.getElementById('stream');
-      if (el) { el.innerHTML = m.tok.slice(0, m.shown).join(''); const b = document.getElementById('drawer-b'); if (b) b.scrollTop = b.scrollHeight; }
-      if (m.shown < m.tok.length) setTimeout(tick, 14); else { m.done = true; A.save(); A.render(); } };
-    A.render(); tick(); };
-  const reply = (question, html) => { A.U.chat.push({ role: 'me', text: question }); const m = { role: 'ai', html, think: true, done: false }; A.U.chat.push(m); A.U.drawer = 'chat'; setTimeout(() => stream(m), 650); };
-  A.acts.chat = () => { A.U.drawer = 'chat'; };
-  A.acts.ask = (d) => { const q = label(d.q); K.note(A.S, 'ondemand', `学生提问：${q}`); reply(q, answer(d.q)); };
-  A.acts.send = () => { const text = (A.U.ins.chat || '').trim(); if (!text) return false; A.U.ins.chat = ''; K.note(A.S, 'ondemand', `学生提问：${text}`);
-    const [, ids] = context(); const hit = QA.find((x) => x.re.test(text));
-    if (hit && quiet() && !ids.includes(hit.id)) return reply(text, '练习和检测进行期间，我只解答与题意、规则有关的问题。完成后可以继续提问。');
-    if (hit) return reply(text, answer(hit.id));
-    reply(text, `这个问题不在演示版本的预设范围内。当前环节可以提问：<div class="as-qs in-chat">${ids.map((id) => `<button data-act="ask" data-q="${id}">${label(id)}</button>`).join('')}</div>`); };
-
-  A.drawers.chat = () => { const [ctx, ids] = context(); const asked = A.U.chat.filter((m) => m.role === 'me').map((m) => m.text); const rest = ids.filter((id) => !asked.includes(label(id)));
-    const body = `<div class="chat"><div class="msg ai">${A.xz('sm')}<div class="bub">${ctx}</div></div>${A.U.chat.map((m) => (m.role === 'me' ? `<div class="msg me"><div class="bub">${esc(m.text)}</div></div>`
-      : `<div class="msg ai">${A.xz('sm')}<div class="bub"${m.done ? '' : ' id="stream"'}>${m.think ? '<span class="think"><i></i><i></i><i></i></span>' : m.done ? m.html : (m.tok || []).slice(0, m.shown).join('')}</div></div>`)).join('')}</div>`;
-    const foot = `${rest.length ? `<div class="as-qs">${rest.slice(0, 4).map((id) => `<button data-act="ask" data-q="${id}">${label(id)}</button>`).join('')}</div>` : ''}
-      <div class="chat-in"><input class="in" data-in="chat" data-enter="send" placeholder="输入你的问题" value="${esc(A.U.ins.chat || '')}" aria-label="输入问题"><button class="btn sm" data-act="send" aria-label="发送">${A.icon('send', 16)}</button></div>
-      <p class="faint small">小证使用预设问答，部分回答会参考你的作答记录。</p>`;
-    return { title: '问小证', sub: quiet() ? '主动请求 · 答题中只解答题意与规则' : '主动请求 · 你来问，小证来答', body, foot, cls: 'chatd' }; };
+  A.fab = () => `<button class="tbtn ask" data-act="chat" data-from="header" aria-label="问小证" title="${quiet() ? '答题时只解答题意和规则' : '问小证'}">${A.xz('sm')}问小证</button>`;
+  A.courseHelp = { context, label, answer, match: text => QA.find(x => x.re.test(text)) };
 })();

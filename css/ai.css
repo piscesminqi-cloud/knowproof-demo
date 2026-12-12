@@ -5,9 +5,16 @@
  *   反思式介入 .refl 任务结束后的回顾 */
 
 /* ---------- 小证的头像与方式标签 ---------- */
-.xz { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1.5px solid var(--seal); color: var(--seal);
-  font: 700 17px/1 var(--serif); box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgba(212, 60, 44, .28); }
-.xz.sm { width: 22px; height: 22px; font-size: 12px; border-width: 1.2px; box-shadow: none; }
+/* 头像与首页共用透明插画，按眼睛位置取景。 */
+.xz { display: inline-block; position: relative; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; flex: none; background: #f0f5ff; }
+.xz img { display: block; position: absolute; width: 196%; height: auto; left: -46%; top: -17%; }
+.xz.sm { width: 30px; height: 30px; }
+.top .ask { gap: 8px; }
+.top .ask .xz { width: 33px; height: 33px; }
+@media (min-width: 366px) and (max-width: 560px) {
+  .top .tbtn.ask .xz { display: inline-block; width: 25px; height: 25px; }
+  .top .ask { gap: 4px; }
+}
 .aim { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1; white-space: nowrap; flex: none; }
 .aim b { font-weight: 700; color: var(--ink); }
 .aim i { font-style: normal; font-size: 12px; font-weight: 650; height: 22px; padding: 0 8px; border-radius: 6px; display: inline-grid; place-items: center; border: 1px solid transparent; }
@@ -45,7 +52,51 @@
 .refl-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .refl-h h3 { font-size: 15.5px; }
 .refl > p { margin-top: 10px; color: var(--ink2); } .refl .opts { margin-top: 12px; } .refl .opt { background: #fff; }
 
-.chatd .drawer-h h2 { font-family: var(--serif); }
+/* 对话使用助教插画的蓝色，与课程的紫色操作区分。 */
+.chatd { --sea: #315398; --pale: #eef4ff; width: min(492px,100vw); }
+.chatd .drawer-h { align-items: center; }
+.chatd .drawer-h h2 { font-size: 19px; }
+.chatd .drawer-h .small { font-size: 14px; }
+.chatd.connected .drawer-h .small { color: var(--sea); font-weight: 600; }
+.chatd .drawer-b { padding: 24px; }
+.chat-welcome { text-align: center; padding-top: clamp(0px,5vh,54px); }
+.chat-welcome img { display: block; width: clamp(108px,22vh,200px); height: auto; margin: 0 auto 15px; }
+.chat-welcome h3 { font-size: 22px; line-height: 1.4; }
+.chat-welcome p { font-size: 15px; color: var(--ink2); max-width: 25em; margin: 8px auto 10px; }
+.chatd .as-qs { margin-top: 20px; gap: 0; }
+.chatd .as-qs button { display: flex; align-items: center; gap: 12px; justify-content: space-between; border-width: 0 0 1px; border-radius: 0; padding: 13px 4px; color: var(--sea); font-size: 15px; }
+.chatd .as-qs button svg { flex: none; }
+.chatd .as-qs button:hover { background: #f6f8fc; border-color: var(--line); }
+.chatd .chat { gap: 19px; }
+.chatd .bub { font-size: 15px; line-height: 1.75; max-width: 88%; }
+.chatd .msg.me .bub { white-space: pre-wrap; color: var(--ink); background: var(--pale); }
+.chatd .msg.ai .bub { flex: 1; min-width: 0; padding: 0; background: none; }
+.chatd .msg.ai .xz { width: 36px; height: 36px; }
+.reply-source { display: block; font-size: 13px; font-weight: 600; color: var(--sea); margin: 0 0 3px; }
+.chatd .bub code { background: var(--line2); color: #293c62; }
+.chatd .bub pre { white-space: pre-wrap; padding: 12px 14px; background: #f6f8fb; margin-block: 10px; border-radius: 6px; }
+.chatd .bub pre code { background: none; padding: 0; }
+.chatd .chat-error { margin-bottom: 8px; }
+.chatd .chat-error button, .chat-meta button { color: var(--sea); font-weight: 600; }
+.thinking { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--ink2); }
+.thinking .think i { background: var(--sea); }
+.chatd .drawer-f { padding: 14px 20px max(16px, env(safe-area-inset-bottom)); border: 0; }
+.chat-in { border: 1px solid #c8cfdc; border-radius: 12px; padding: 10px 10px 10px 14px; align-items: flex-end; }
+.chat-in:focus-within { border-color: var(--sea); }
+.chat-in .in, .chat-in .in:focus { font: 16px/1.55 var(--sans); min-width: 0; height: 54px; padding: 2px 0; resize: none; border: 0; box-shadow: none; outline: 0; }
+.chat-in .btn { background: var(--sea); min-width: 38px; height: 38px; padding: 0 10px; border-radius: 9px; }
+.chat-in .btn:disabled { background: var(--ink3); }
+.chat-in .btn:hover:not(:disabled) { background: #1a3e7e; }
+.chat-meta { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; color: var(--ink3); margin-top: 8px; gap: 10px; }
+.chat-meta button { flex: none; }
+@media (max-width: 560px), (max-height: 650px) {
+  .chatd .drawer-b { padding: 16px; }
+  .chatd .drawer-f { padding: 10px 14px max(10px, env(safe-area-inset-bottom)); }
+  .chat-welcome { padding-top: 2px; }
+  .chat-welcome img { width: 128px; }
+  .chat-meta { font-size: 12px; }
+}
+
 
 /* ---------- 首页：四种方式一览 ---------- */
 .xzmodes { padding: 22px 26px; }

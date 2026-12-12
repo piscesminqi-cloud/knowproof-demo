@@ -48,7 +48,10 @@
       ${done ? '<span class="stamp sm">已<br>掌握</span>' : ''}</div>` : example();
     return { html: `<section class="today${S.started ? '' : ' intro'}"><div class="td-main">
         <span class="eyebrow">${label}</span><h1>二分查找</h1><p>${desc}</p>
-        <div class="actions">${btn}</div></div>${side}</section>
+        <div class="actions">${btn}</div></div>${side}
+        <button class="tutor-art" data-act="chat" data-from="home" title="问小证" aria-label="和算法助教小证聊聊">
+          <img src="assets/xiaozheng.png" width="1254" height="1254" alt="拿着课本的蓝鲸助教小证" fetchpriority="high">
+        </button></section>
       <div class="map-h"><h2>知识地图</h2><span class="map-note">本次开放「二分查找」<span class="mobile-note">，进度为示例</span></span>
         <span class="map-stats">示例进度　已掌握 ${c.sealed} / ${TOTAL}</span></div>
       <div class="chapters">${D.TREE.map(chapter).join('')}</div>

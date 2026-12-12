@@ -1,7 +1,7 @@
 /* 知证 KnowProof · 02 学习（下）：讲解 5 ~ 8 节与页面组装 */
 (function () {
   const A = window.A, D = A.D, { ask, sec, callout, parts } = A.lesson;
-  const TOC = ['从猜数字说起', '什么是二分查找', '一步一步看过程', '把过程写成代码', '找到分界线', '常见错误', '为什么这么快', '例题与小结'];
+  const TOC = A.lesson.titles = ['从猜数字说起', '什么是二分查找', '一步一步看过程', '把过程写成代码', '找到分界线', '常见错误', '为什么这么快', '例题与小结'];
   const strip = (q, ok, cut) => `<div class="strip" role="img" aria-label="分界线示意">${q.map((v, i) => `${i === cut ? '<u></u>' : ''}<i class="${ok(v) ? 'y' : ''}">${v}</i>`).join('')}</div>`;
   const rounds = (rows) => `<div class="lesson-table"><table class="trace"><thead><tr><th>轮次</th><th>l</th><th>r</th><th>mid</th><th>q[mid]</th><th>执行</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 

@@ -27,7 +27,7 @@
       <button class="rail-back" data-act="home">${A.icon('back', 14)}返回知识地图</button></nav>`;
   };
   const drawer = () => { const n = A.U.drawer; if (!n || !A.drawers[n]) return ''; const d = A.drawers[n]();
-    return `<div class="scrim" data-act="close"></div><aside class="drawer ${d.cls || ''}" role="dialog" aria-modal="true" aria-label="${d.title}"><div class="drawer-h"><h2>${d.title}</h2>${d.sub ? `<span class="faint small">${d.sub}</span>` : ''}<span class="sp"></span><button class="x" data-act="close" aria-label="关闭">×</button></div><div class="drawer-b" id="drawer-b">${d.body}</div>${d.foot ? `<div class="drawer-f">${d.foot}</div>` : ''}</aside>`; };
+    return `<div class="scrim" data-act="close"></div><aside class="drawer ${d.cls || ''}" role="dialog" aria-modal="true" aria-label="${d.title}"><div class="drawer-h">${d.leading || ''}<h2>${d.title}</h2>${d.sub ? `<span class="faint small">${d.sub}</span>` : ''}<span class="sp"></span><button class="x" data-act="close" aria-label="关闭">×</button></div><div class="drawer-b" id="drawer-b">${d.body}</div>${d.foot ? `<div class="drawer-f">${d.foot}</div>` : ''}</aside>`; };
 
   function centerCurrentStep() {
     const cur = app.querySelector('.rail .cur');
@@ -48,6 +48,7 @@
     app.innerHTML = A.tour ? `${A.tourBar()}<div class="tour-screen" inert>${page}</div>`
       : `<div class="workspace"${A.U.drawer ? ' inert' : ''}>${top()}${gb}${page}</div>${drawer()}${toast}`;
     centerCurrentStep();
+    A.companion?.sync();
     app.querySelectorAll('.main details.fold').forEach((d, i) => { d.dataset.fold = S.stage + i; d.open = !!A.U.folds[S.stage + i]; });
     if (fk) { const el = app.querySelector(fk.sel); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(fk.s, fk.e); } catch (e) { /* 部分输入框不支持选区 */ } } }
     const nb = document.getElementById('drawer-b'); if (nb) { if (A.U.drawer === 'chat') nb.scrollTop = A.chatHasTurns() ? nb.scrollHeight : 0; else if (A.U.drawer === 'ev' && A.U.focusEv && A._drawer !== 'ev') { const t = nb.querySelector('.evi.focus'); if (t) t.scrollIntoView({ block: 'center' }); } else nb.scrollTop = keep; }

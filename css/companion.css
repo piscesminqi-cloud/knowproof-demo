@@ -1,0 +1,88 @@
+/* 一个角色在三个界面中复用。首页保留原按钮的大小和点击范围。 */
+.xz-actor, .xz-actor > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.xz-actor > svg { pointer-events: none; }
+.tutor-art { aspect-ratio: 1; }
+.xz-actor > svg:not(.xz-animated) { visibility: hidden; }
+.xz-actor:has(> svg:not(.xz-animated)) { background: center / contain no-repeat url("../assets/xiaozheng.png"); }
+
+/* 学习步骤下方的可拖动入口。 */
+.xz-dock {
+  position: fixed;
+  z-index: 25;
+  width: var(--xz-size);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.xz-open {
+  display: block;
+  width: 100%;
+  text-align: center;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 8px;
+  color: var(--ink2);
+}
+.xz-open:active { cursor: grabbing; }
+.xz-open .xz-actor { height: var(--xz-size); }
+.xz-call {
+  height: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.xz-open:is(:hover, :focus-visible) .xz-call { color: var(--brand-ink); }
+.xz-fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 30px;
+  min-height: 30px;
+  gap: 6px;
+  color: var(--ink3);
+  border-radius: var(--r-sm);
+}
+.xz-fold:hover { color: var(--brand-ink); background: var(--brand-soft); }
+.xz-fold span {
+  display: block;
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.xz-fold b, .xz-dock.is-collapsed .xz-open { display: none; }
+.xz-dock.is-collapsed { width: max-content; }
+.xz-dock.is-collapsed .xz-fold {
+  position: static;
+  padding-inline: 10px;
+  font-size: 14px;
+}
+.xz-dock.is-collapsed .xz-fold b { display: block; font-weight: 500; }
+.xz-dock.is-collapsed .xz-fold span::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: inherit;
+  transform: rotate(90deg);
+}
+
+/* 小屏把人物放进原有的提问按钮，给正文和底部作答操作留出全部空间。 */
+.top .tbtn.ask.xz-mini > .xz { display: none; }
+.top .tbtn.ask.xz-mini .xz-actor { width: 42px; height: 42px; flex: none; }
+@media (max-width: 365px) {
+  .top .tbtn.ask.xz-mini { font-size: 0; gap: 0; }
+}
+@media print {
+  .xz-dock, .xz-actor { display: none !important; }
+}

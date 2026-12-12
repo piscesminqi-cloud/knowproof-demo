@@ -8,6 +8,7 @@
   const live = () => !restricted() && A.U.chatMode === 'online';
   const waiting = () => turns().at(-1)?.pending;
   A.chatHasTurns = () => turns().length > 0;
+  A.currentChatTurn = () => turns().at(-1);
 
   // 仅提供课程与进度摘要，不传学生姓名、代码、作答原文、日志或其他页面的对话。
   function learningSummary() {
@@ -185,7 +186,7 @@
     if (t.reply) content = `<span class="reply-source">DeepSeek</span>${format(t.reply)}`;
     if (t.error) content = `<p class="chat-error">${esc(t.error)} ${last && live() ? '<button data-act="chatRetry">重试</button>' : ''}</p>`;
     if (t.local) content += `<span class="reply-source">课程讲解</span>${t.local}`;
-    return me + `<div class="msg ai">${A.xz('sm')}<div class="bub">${content}</div></div>`;
+    return me + `<div class="msg ai"><div class="bub">${content}</div></div>`;
   };
 
   A.drawers.chat = () => {
@@ -196,7 +197,9 @@
     const suggestions = !busy && remaining.length ? `<div class="as-qs">
       ${remaining.slice(0, list.length ? 2 : 4).map(id => `<button data-act="ask" data-q="${id}"${checking ? ' disabled' : ''}>${esc(label(id))}${A.icon('chev',15)}</button>`).join('')}
       </div>` : '';
-    const greeting = `<div class="chat-welcome"><img src="assets/xiaozheng.png" width="1254" height="1254" alt="">
+    // 首次问候展示全身，开始对话后跟随抽屉标题，长回答滚动时也能看到。
+    const actor = '<span data-xz-slot aria-hidden="true"><img src="assets/xiaozheng.png" width="1254" height="1254" alt=""></span>';
+    const greeting = `<div class="chat-welcome">${actor}
       <h3>你好，我是小证</h3><p>${esc(intro)}</p></div>`;
     const body = `<div class="chat" role="log" aria-live="polite">${list.length ? list.map((t,i) => renderTurn(t,i === list.length - 1)).join('') : greeting}</div>${suggestions}`;
     const helper = A.quiet() ? '答题中仅说明题意和规则' : live() ? '提问、最近对话和学习概况会发送给 DeepSeek' : checking ? '正在连接助教' : '由本地课程问答提供讲解';
@@ -204,6 +207,6 @@
         <textarea class="in" rows="2" maxlength="1000" data-in="chat" data-enter="send" placeholder="${A.quiet() ? '想了解哪条规则？' : '输入你的问题…'}" aria-label="输入问题">${esc(A.U.ins.chat || '')}</textarea>
         ${busy ? '<button class="btn sm" data-act="chatStop" aria-label="停止回答">停止</button>' : `<button class="btn sm" data-act="send" aria-label="发送"${checking ? ' disabled' : ''}>${A.icon('send', 18)}</button>`}
       </div><div class="chat-meta"><span>${helper}</span>${list.length && !busy ? '<button data-act="chatClear">清空对话</button>' : ''}</div>`;
-    return { title:'问小证', sub:mode, body, foot, cls:'chatd' + (live() ? ' connected' : '') };
+    return { title:'问小证', leading:list.length ? actor : '', sub:mode, body, foot, cls:'chatd' + (live() ? ' connected' : '') };
   };
 })();

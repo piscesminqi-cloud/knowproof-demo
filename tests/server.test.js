@@ -150,7 +150,8 @@ test('限制请求频率与并发，完成后释放并发名额', async () => {
 
 test('仅开放课程静态资源，支持旧版、中文路径和视频分段播放', async () => {
   const s = createServer({ apiKey: '' });
-  for (const url of ['/', '/index.html', '/css/base.css?v=2', '/js/data.js', '/logo.svg', '/assets/xiaozheng.png', '/original/',
+  for (const url of ['/', '/index.html', '/css/base.css?v=2', '/js/data.js', '/logo.svg', '/assets/xiaozheng.png', '/小证动作演示.html',
+    '/js/puppet-art.js', '/js/puppet.js', '/js/ui-companion.js', '/css/companion.css', '/original/',
     '/original/index.html', '/original/js/data.js', '/original/css/base.css', '/新旧版对比.html', '/体验记录/01-home-after.jpg']) {
     const result = await request(s, encodeURI(url));
     assert.equal(result.status, 200, url);

@@ -10,6 +10,13 @@
   const PICK = { F: '推荐演示 ①', A: '推荐演示 ②' }, ORDER = ['F', 'A', 'B', 'C', 'D', 'E', 'me'], SCENE_PICK = { next: 1, hint: 1, deepen: 1 };
 
   A.acts.persona = (d) => { fresh(d.id); const p = D.PERSONAS[d.id]; A.toast(d.id === 'me' ? '已切换为自己作答' : `${p.name}（${p.tag}）：点页面顶部的「下一步」逐步演示`); };
+  // 汇报时直接走到易卡住的一步，沿用普通学生的跳过逻辑和报告入口。
+  A.acts.showSkipped = () => {
+    fresh('F');
+    A.S.guide = false;
+    K.autoTo(A.S, 'verify');
+    A.acts.vskip();
+  };
   A.acts.scene = (d) => { const sc = L.SCENES.find((x) => x.id === d.id); fresh(sc.persona); K.autoTo(A.S, sc.to);
     if (sc.star4) { K.starSubmit(A.S, 4, D.PERSONAS[sc.persona].script.star4); A.S.path.choice = '完成四星任务'; A.U.starRes = 4; } A.toast(sc.note); };
   A.acts.dfill = (d) => { const p = D.PROG[d.prog]; A.sst(d.key, p).code = d.v === 'ok' ? p.sampleOk : p.sampleBad; A.U.syntax = null; A.U.drawer = null; A.toast(d.v === 'ok' ? '已填入可通过的代码' : '已填入仍有错误的代码'); };
@@ -35,8 +42,13 @@
   A.drawers.demo = () => { const S = A.S, st = D.STAGES[K.stageIdx(S.stage)], ds = L.DESIGN[S.stage]; const fl = fills(S);
     const body = `<div class="tour-entry">
         <button class="btn sm" data-act="tourStart">${A.icon('play', 15)}自动演示</button>
-        <span>约 75 秒 · 不影响个人进度</span>
-        <a href="original/index.html" target="_blank" rel="noopener">打开旧版对比 <span aria-hidden="true">↗</span></a>
+        <span>约 75 秒，退出后回到当前进度</span>
+        <button class="btn ghost sm" data-act="showSkipped">跳过检测后的学习路径</button>
+        <nav aria-label="展示材料">
+          <a href="新旧版对比.html" target="_blank" rel="noopener">新旧版对比</a>
+          <a href="original/index.html" target="_blank" rel="noopener">打开旧版</a>
+          <a href="知证-75秒演示.mp4" target="_blank" rel="noopener">播放演示视频</a>
+        </nav>
       </div>
       <div class="demo-sec"><h3>模拟学生 · 点击后逐步演示</h3><div class="personas">${ORDER.map((id) => D.PERSONAS[id]).map((p) => `<button class="persona${S.persona === p.id ? ' on' : ''}" data-act="persona" data-id="${p.id}"><b>${p.name}</b><span class="tag">${p.tag}</span>${PICK[p.id] ? `<span class="tag seal">${PICK[p.id]}</span>` : ''}
         <p>${p.desc}</p></button>`).join('')}</div><p class="faint small" style="margin-top:8px">按 → 键或点「下一步」推进，选「我」恢复个人进度。</p>

@@ -116,3 +116,27 @@ test('答题中查看助教示例，个人记录和当前位置不会被示例�
   assert.equal(A.S.stage,'material');
   assert.equal(createApp(map).A.S.stage,'rapid');
 });
+test('关闭闲置标签页时不覆盖另一个标签页的学习记录', () => {
+  const idle = createApp();
+  const current = createApp(idle.map);
+  current.click('start', { to:'rapid' });
+  current.click('rskip');
+  idle.dispatch('pagehide');
+  assert.equal(createApp(idle.map).A.S.rapid.idx, 1);
+});
+test('演示台可直接进入前后对比和备用视频', () => {
+  const { A } = createApp();
+  const body = A.drawers.demo().body;
+  assert.ok(body.includes('href="新旧版对比.html"'));
+  assert.ok(body.includes('href="知证-75秒演示.mp4"'));
+});
+test('部分交卷的学习报告准确区分检测进度与暂未检测', () => {
+  const { A, app, click } = learner();
+  click('pact', { id:'verify' });
+  click('pick', { key:'v2',v:'B' });
+  click('vsub');
+  click('start', { to:'path' });
+  click('pact', { id:'report' });
+  assert.equal(A.S.verify.status, 'partial');
+  assert.match(app.innerHTML, /<h2>二分查找 · 独立检测部分通过<\/h2>/);
+});

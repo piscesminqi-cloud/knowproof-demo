@@ -5,7 +5,7 @@
 
   const top = () => { const S = A.S, p = A.who(), home = S.stage === 'home';
     return `<header class="top"><button class="brand" data-act="home" aria-label="返回知识地图">${A.logo()}<span class="brand-name">知证</span><span class="brand-en">KnowProof</span></button>
-      <nav class="crumb" aria-label="当前位置">${home ? '<b>知识地图</b>' : `<button data-act="home">知识地图</button><i>›</i><span>基础算法</span><i>›</i><b>二分查找</b>`}</nav>
+      ${home ? '' : `<nav class="crumb" aria-label="当前位置"><button data-act="home">知识地图</button><i>›</i><span>基础算法</span><i>›</i><b>二分查找</b></nav>`}
       <div class="top-actions">
         ${p ? `<span class="who">演示中 · ${p.name}</span>` : ''}
         <button class="tbtn records" data-act="drawer" data-v="ev">作答记录${S.evidence.length ? `<span class="n">${S.evidence.length}</span>` : ''}</button>
@@ -29,6 +29,15 @@
   const drawer = () => { const n = A.U.drawer; if (!n || !A.drawers[n]) return ''; const d = A.drawers[n]();
     return `<div class="scrim" data-act="close"></div><aside class="drawer ${d.cls || ''}" role="dialog" aria-modal="true" aria-label="${d.title}"><div class="drawer-h"><h2>${d.title}</h2>${d.sub ? `<span class="faint small">${d.sub}</span>` : ''}<span class="sp"></span><button class="x" data-act="close" aria-label="关闭">×</button></div><div class="drawer-b" id="drawer-b">${d.body}</div>${d.foot ? `<div class="drawer-f">${d.foot}</div>` : ''}</aside>`; };
 
+  function centerCurrentStep() {
+    const cur = app.querySelector('.rail .cur');
+    if (cur && cur.parentElement.clientWidth < cur.parentElement.scrollWidth) {
+      const rail = cur.closest('nav');
+      rail.scrollLeft = cur.offsetLeft - rail.offsetLeft - (rail.clientWidth - cur.clientWidth) / 2;
+    }
+  }
+  window.addEventListener('resize', centerCurrentStep);
+
   A.render = () => { const S = A.S, home = S.stage === 'home'; const v = A.views[S.stage](); const view = typeof v === 'string' ? { html: v } : v;
     const ae = document.activeElement; let fk = null;
     if (ae && ae.dataset) { const k = ['src', 'text', 'in'].find((x) => ae.dataset[x]); if (k) fk = { sel: `[data-${k}="${ae.dataset[k]}"]`, s: ae.selectionStart, e: ae.selectionEnd }; }
@@ -38,11 +47,7 @@
     const toast = A.U.toast ? `<div class="toast" role="status">${esc(A.U.toast)}</div>` : '';
     app.innerHTML = A.tour ? `${A.tourBar()}<div class="tour-screen" inert>${page}</div>`
       : `<div class="workspace"${A.U.drawer ? ' inert' : ''}>${top()}${gb}${page}</div>${drawer()}${toast}`;
-    const cur = app.querySelector('.rail .cur');
-    if (cur && cur.parentElement.clientWidth < cur.parentElement.scrollWidth) {
-      const rail = cur.closest('nav');
-      rail.scrollLeft = cur.offsetLeft - rail.offsetLeft - (rail.clientWidth - cur.clientWidth) / 2;
-    }
+    centerCurrentStep();
     app.querySelectorAll('.main details.fold').forEach((d, i) => { d.dataset.fold = S.stage + i; d.open = !!A.U.folds[S.stage + i]; });
     if (fk) { const el = app.querySelector(fk.sel); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(fk.s, fk.e); } catch (e) { /* 部分输入框不支持选区 */ } } }
     const nb = document.getElementById('drawer-b'); if (nb) { if (A.U.drawer === 'chat') nb.scrollTop = nb.scrollHeight; else if (A.U.drawer === 'ev' && A.U.focusEv && A._drawer !== 'ev') { const t = nb.querySelector('.evi.focus'); if (t) t.scrollIntoView({ block: 'center' }); } else nb.scrollTop = keep; }

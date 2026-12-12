@@ -26,21 +26,21 @@
   const example = () => {
     const row = (label, mid, exclude) => `<div class="example-row"><span>${label}</span>${[1,2,3,4,5,6,7].map(n =>
       `<b class="${n === mid ? 'mid' : n <= exclude ? 'out' : ''}">${n}</b>`).join('')}</div>`;
-    return `<figure class="example"><figcaption>在 1 到 7 中找到 <strong>6</strong></figcaption>
+    return `<figure class="example"><figcaption>在这排数里找 6</figcaption>
       ${row('先看',4,0)}${row('再看',6,4)}
-      <p>6 比 4 大，只需再看右边三个数的中间。</p></figure>`;
+      <p>6 比 4 大，再看右边三个数的中间，正好是 6。</p></figure>`;
   };
   A.views.home = () => {
     const S = A.S, c = counts(D.TREE.flatMap(m => m.nodes));
     const done = K.proven(S), cur = resumePoint();
     const lesson = cur.id === 'material' ? ` · 第 ${(S.lessonIndex || 0) + 1} 节` : '';
-    const label = done ? '已掌握' : S.started ? '继续学习' : '基础算法 · 入门';
+    const label = done ? '已掌握' : S.started ? '继续学习' : '基础算法入门';
     const desc = done ? '已解锁「二分答案」和「离散化」。'
       : S.started ? `上次学到「${cur.name}${lesson}」${A.storageFailed ? ' · 当前浏览器无法保存进度' : ''}`
-      : '从猜数字开始，看看怎样每次排除一半的可能。';
-    const btn = done ? `<button class="btn lg" data-act="start" data-to="report">查看学习报告${A.icon('arrow',17)}</button>`
-      : S.started ? `<button class="btn lg" data-act="resume">${cur.id === 'report' ? '查看学习报告' : '继续学习'}${A.icon('arrow',17)}</button>`
-      : `<button class="btn lg" data-act="start" data-to="material">开始学习${A.icon('arrow',17)}</button>
+      : '从 1 到 100 选个数，怎样在 7 次内猜中？';
+    const btn = done ? `<button class="btn lg" data-act="start" data-to="report">查看学习报告</button>`
+      : S.started ? `<button class="btn lg" data-act="resume">${cur.id === 'report' ? '查看学习报告' : '继续学习'}</button>`
+      : `<button class="btn lg" data-act="start" data-to="material">开始学习</button>
         <button class="btn plain" data-act="start" data-to="rapid">直接练习</button>`;
     const side = S.started ? `<div class="td-side">
       <div class="td-n"><b>${cur.id === 'report' ? 8 : K.stageIdx(cur.id)}</b><span> / 8 步</span></div>
@@ -49,8 +49,8 @@
     return { html: `<section class="today${S.started ? '' : ' intro'}"><div class="td-main">
         <span class="eyebrow">${label}</span><h1>二分查找</h1><p>${desc}</p>
         <div class="actions">${btn}</div></div>${side}</section>
-      <div class="map-h"><h2>知识地图</h2><span class="map-note">当前开放二分查找</span>
-        <span class="map-stats">示例进度 · 已掌握 ${c.sealed} / ${TOTAL}</span></div>
+      <div class="map-h"><h2>知识地图</h2><span class="map-note">本次开放「二分查找」<span class="mobile-note">，进度为示例</span></span>
+        <span class="map-stats">示例进度　已掌握 ${c.sealed} / ${TOTAL}</span></div>
       <div class="chapters">${D.TREE.map(chapter).join('')}</div>
       <details class="fold map-guide"><summary>地图图例与助教使用说明</summary><div class="fold-b">
         <div class="legend">${Object.entries(WORD).map(([k,v])=>`<span><i class="dot ${k}"></i>${v}</span>`).join('')}</div>

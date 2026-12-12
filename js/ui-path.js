@@ -10,7 +10,7 @@
     star5: S.star5.status ? '再试五星挑战' : '五星挑战',
     explore: '预览「二分答案」', next: '查看学习报告', report: '查看学习报告'
   })[id];
-  A.pathButton = (id, cls) => `<button class="btn ${cls}" data-act="pact" data-id="${id}">${actionText(id, A.S)}${cls === 'lg' ? A.icon('arrow', 17) : ''}</button>`;
+  A.pathButton = (id, cls) => `<button class="btn ${cls}" data-act="pact" data-id="${id}">${actionText(id, A.S)}</button>`;
 
   // 路径、报告的按钮共用同一跳转。打开报告不会改变答题结果。
   A.acts.pact = ({ id }) => {

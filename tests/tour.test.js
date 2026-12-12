@@ -136,3 +136,39 @@ test('手动演示结束后切换到我，回到演示前的个人进度', () =>
   assert.equal(A.S.stage, 'rapid');
   assert.equal(A.S.rapid.ans.q1.final, 'B');
 });
+
+test('六位模拟学生逐步点击向导都能抵达报告，期间不写入个人记录', () => {
+  for (const id of 'FABCDE') {
+    const { A, app, click, map } = createApp();
+    click('persona', { id });
+    for (let n = 0; n < 45 && A.S.stage !== 'report'; n++) {
+      assert.ok(app.innerHTML.includes('data-act="gnext"'), id);
+      click('gnext');
+    }
+    assert.equal(A.S.stage, 'report', id);
+    assert.ok(app.innerHTML.includes('查看全部作答记录'), id);
+    assert.equal(A.K.proven(A.S), 'BCD'.includes(id), id);
+    assert.equal(map.size, 0, id);
+  }
+});
+
+test('汇报时可直达暂不检测的场景，从报告补做检测并恢复个人进度', () => {
+  const { A, app, map, click } = createApp();
+  click('start', { to:'rapid' });
+  click('rskip');
+  const before = [...map];
+  click('drawer', { v:'demo' });
+  assert.ok(app.innerHTML.includes('data-act="showSkipped"'));
+  click('showSkipped');
+  assert.equal(A.S.stage, 'path');
+  assert.equal(A.S.verify.status, 'skipped');
+  assert.equal(A.S.guide, false);
+  click('pact', { id:'report' });
+  assert.ok(app.innerHTML.includes('二分查找 · 待检测'));
+  click('pact', { id:'verify' });
+  assert.ok(app.innerHTML.includes('data-act="vsub"'));
+  assert.deepEqual([...map], before);
+  click('persona', { id:'me' });
+  assert.equal(A.S.stage, 'rapid');
+  assert.equal(A.S.rapid.idx, 1);
+});

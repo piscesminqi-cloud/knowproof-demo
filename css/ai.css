@@ -2,7 +2,7 @@
  *   主动介入 .pro    贴在卡点旁边的弹窗，朱红描边
  *   环境式辅助 .amb  内容下方的一行快捷提问，虚线分隔
  *   主动请求 .fab    页头固定入口
- *   反思式介入 .refl 任务结束后的回顾卡片，纸色底 */
+ *   反思式介入 .refl 任务结束后的回顾 */
 
 /* ---------- 小证的头像与方式标签 ---------- */
 .xz { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1.5px solid var(--seal); color: var(--seal);
@@ -21,18 +21,18 @@
 .pips i { width: 8px; height: 8px; border-radius: 2px; background: #dedbd2; } .pips i.on { background: var(--seal); }
 
 /* ---------- 环境式辅助 ---------- */
-.amb { margin-top: 16px; padding-top: 12px; border-top: 1px dashed #d9d5cb; }
+.amb { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .amb-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .chip { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid #d9d5cb; background: #fff; font-size: 13px; color: var(--ink2); transition: border-color .12s, color .12s; }
 .chip:hover { border-color: var(--seal); color: var(--seal); } .chip.on { border-color: var(--seal); color: var(--seal); background: var(--seal-soft); font-weight: 600; }
 .amb-a { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; animation: rise2 .2s both; }
-.amb-a .xz { margin-top: 9px; } .amb-a .bub { flex: 1; max-width: none; background: #fbfaf7; border: 1px solid var(--line); }
+.amb-a .xz { margin-top: 9px; } .amb-a .bub { flex: 1; max-width: none; background: #fff; border: 1px solid var(--line); }
 .amb-a .x { flex: none; width: 26px; height: 26px; margin-top: 7px; border-radius: 7px; font-size: 18px; line-height: 1; color: var(--ink3); display: grid; place-items: center; } .amb-a .x:hover { background: var(--line2); color: var(--ink); }
 @keyframes rise2 { from { transform: translateY(6px); opacity: 0; } }
 
 /* ---------- 主动介入 ---------- */
-.pro { position: relative; margin-top: 16px; padding: 14px 16px 16px; border-radius: 12px; background: #fff; border: 1.5px solid var(--seal); box-shadow: 0 14px 30px -18px rgba(212, 60, 44, .35); animation: rise2 .25s both; }
+.pro { position: relative; margin-top: 16px; padding: 14px 16px 16px; border-radius: var(--r); background: #fff; border: 1.5px solid var(--seal); animation: rise2 .25s both; }
 .pro::before { content: ""; position: absolute; top: -7px; left: 28px; width: 12px; height: 12px; background: #fff; border-left: 1.5px solid var(--seal); border-top: 1.5px solid var(--seal); transform: rotate(45deg); }
 .pro-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pro-why { font-size: 12.5px; color: var(--ink3); } .pro-why::before { content: "触发原因："; }
@@ -41,7 +41,7 @@
 .propose .pro-h { margin: -2px 0 0; }
 
 /* ---------- 反思式介入 ---------- */
-.refl { background: #fbfaf7; border-style: dashed; border-color: #d3cfc4; box-shadow: none; }
+.refl { background: #fff; border-color: var(--line); box-shadow: none; }
 .refl-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .refl-h h3 { font-size: 15.5px; }
 .refl > p { margin-top: 10px; color: var(--ink2); } .refl .opts { margin-top: 12px; } .refl .opt { background: #fff; }
 
@@ -62,5 +62,5 @@
 /* 术语在演示中保留。日常学习只显示助教身份与实际问题。 */
 .workspace:not(:has(.gbar)) .aim i { display: none; }
 .chip { height: auto; min-height: 34px; padding-block: 5px; font-size: 14px; }
-.amb .chip { border: 0; color: var(--brand-ink); background: var(--brand-soft); border-radius: 7px; }
-.amb .chip:hover, .amb .chip.on { background: #eadced; }
+.amb .chip { border: 0; color: var(--brand-ink); background: #fff; border-radius: var(--r-sm); font-size: 15px; height: auto; min-height: 36px; padding-inline: 4px; }
+.amb .chip:hover, .amb .chip.on { background: var(--brand-soft); }

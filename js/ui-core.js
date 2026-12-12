@@ -23,16 +23,23 @@
     delete A.S.draft;
     return u;
   };
+  let pending, edited = false;
   A.save = () => {
+    clearTimeout(pending);
+    edited = false;
     if (A.tour || A.S.persona !== 'me') return;
     const draft = Object.fromEntries(draftKeys.map(k => [k, A.U[k]]));
     draft.ins = { cq: A.U.ins.cq, cx: A.U.ins.cx, guess: A.U.ins.guess };
     try { localStorage.setItem(KEY, JSON.stringify({ ...A.S, draft })); }
     catch (e) { A.storageFailed = true; }
   };
-  let pending;
-  A.queueSave = () => { clearTimeout(pending); pending = setTimeout(A.save, 300); };
-  window.addEventListener('pagehide', A.save);
+  A.queueSave = () => {
+    edited = true;
+    clearTimeout(pending);
+    pending = setTimeout(A.save, 300);
+  };
+  // 只补写尚未触发自动保存的输入，避免关闭旧页面时覆盖其他标签页。
+  window.addEventListener('pagehide', () => { if (edited) A.save(); });
 
   const esc = A.esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const svg = (d, w, sw) => `<svg width="${w || 18}" height="${w || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2.2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

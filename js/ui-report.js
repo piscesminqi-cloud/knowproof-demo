@@ -13,7 +13,8 @@
     const next = adv.options[0].id;
     const date = new Date(S.evidence[0].t).toLocaleDateString('zh-CN');
     const minutes = Math.max(1, Math.round((S.evidence.at(-1).t - S.evidence[0].t) / 60000));
-    const summary = proven ? '已掌握' : S.verify.status === 'pass' ? '待验证迁移能力' : '待检测';
+    const status = { pass: '待验证迁移能力', partial: '独立检测部分通过', fail: '独立检测未通过' };
+    const summary = proven ? '已掌握' : status[S.verify.status] || '待检测';
     return { html: `${A.head('report', '学习报告')}
       <section class="card vres ${proven ? 'pass' : 'partial'}"><div><h2>二分查找 · ${summary}</h2>
         <p>${proven ? '五项能力全部通过验证，已解锁「二分答案」和「离散化」。' : adv.why}</p>

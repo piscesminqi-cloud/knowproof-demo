@@ -1,0 +1,8 @@
+.DS_Store
+知证-期末展示.zip
+
+.env
+.env.*
+!.env.example
+node_modules/
+*.log

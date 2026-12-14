@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: knowproof
+    runtime: node
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm test
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DEEPSEEK_MODEL
+        value: deepseek-flash
+      - key: ASSISTANT_DAILY_LIMIT
+        value: "200"
+    # 在服务的 Environment 中单独添加 DEEPSEEK_API_KEY，未配置时保留本地讲解。

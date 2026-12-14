@@ -244,3 +244,71 @@ test('直接运行时从项目根读取配置，成功后才显示 URL，端口�
   assert.match(busy.stderr, /端口.*占用/);
   assert.ok(!(running.stdout + running.stderr + busy.stderr).includes(apiKey));
 });
+
+test('公网按 HTTPS 站点校验请求，健康检查不访问模型，转发头不能替代来源', async () => {
+  const publicOrigin = 'https://class.example.org';
+  const web = { host:'class.example.org', origin:publicOrigin, 'sec-fetch-site':'same-origin' };
+  let calls = 0;
+  const server = createServer({ publicOrigin, apiKey, fetchImpl:() => { calls++; return success(); } });
+  assert.equal((await request(server,'/',{ headers:{ ...web, origin:undefined } })).status,200);
+  assert.deepEqual((await request(server, '/healthz')).json(), { ok:true });
+  assert.deepEqual((await request(server,'/api/assistant/status',{ headers:web })).json(), { configured:true, model });
+  for (const headers of [{ host:'localhost:8787' },{ origin:'http://class.example.org' },
+      { origin:'https://other.example.org','x-forwarded-host':web.host }, { origin:undefined },
+      { host:'other.example.org' }, { 'sec-fetch-site':'cross-site' }]) {
+    checkError(await ask(server,payload,{...web,...headers}),403);
+  }
+  assert.equal(calls,0);
+  assert.equal((await ask(server,payload,web)).status,200);
+  assert.equal(calls,1);
+  for (const bad of ['*','http://class.example.org','https://*.example.org','https://teacher@class.example.org','https://class.example.org/course']) {
+    assert.throws(() => createServer({ publicOrigin:bad }));
+  }
+});
+
+test('公网用量上限、认证失败和余额不足均不影响静态课程，异常状态不暴露上游内容', async () => {
+  const publicOrigin = 'https://class.example.org';
+  const headers = { host:'class.example.org', origin:publicOrigin };
+  for (const [status,issue] of [[401,'auth'],[402,'balance'],[403,'auth']]) {
+    let calls = 0;
+    const s = createServer({ publicOrigin, apiKey, fetchImpl: () => {
+      calls++;
+      return new Response('private-details',{status});
+    }});
+    checkError(await ask(s,payload,headers),502);
+    checkError(await ask(s,payload,headers),502);
+    assert.equal(calls,1);
+    assert.deepEqual((await request(s,'/api/assistant/status',{ headers })).json(),{configured:true,model,issue});
+    assert.equal((await request(s,'/index.html',{ headers })).status,200);
+  }
+  const limited = createServer({ publicOrigin,apiKey,dailyLimit:1,fetchImpl:success });
+  assert.equal((await ask(limited,payload,headers)).status,200);
+  checkError(await ask(limited,payload,headers),429);
+  const offline = createServer({ publicOrigin,apiKey,dailyLimit:0,fetchImpl:assert.fail });
+  checkError(await ask(offline,payload,headers),503);
+  assert.equal((await request(offline,'/api/assistant/status',{ headers })).json().configured,false);
+  for (const n of [NaN, -1, 1.5, Infinity]) assert.throws(()=>createServer({publicOrigin,dailyLimit:n}));
+});
+
+test('托管平台提供的外部网址会启用云端监听，不会在输出中打印密钥', () => {
+  const entry = path.resolve(__dirname, '../server.mjs');
+  const script = `
+    import { Server } from 'node:http';
+    import { pathToFileURL } from 'node:url';
+    import assert from 'node:assert/strict';
+    process.loadEnvFile = () => {};
+    Server.prototype.listen = function(port,host,ok) {
+      assert.equal(host, '0.0.0.0');
+      assert.equal(port,10000);
+      ok();
+    };
+    await import(pathToFileURL(process.argv[1]));
+  `;
+  const run = spawnSync(process.execPath,['--input-type=module','-e',script,entry],{
+    env:{ PORT:'10000', RENDER_EXTERNAL_URL:'https://class.onrender.com', DEEPSEEK_API_KEY:apiKey },
+    encoding:'utf8'
+  });
+  assert.equal(run.status,0,run.stderr);
+  assert.ok(run.stdout.includes('https://class.onrender.com'));
+  assert.ok(!run.stdout.includes(apiKey));
+});

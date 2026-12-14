@@ -5,11 +5,12 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 const response = (body, status = 200) => ({ ok: status === 200, status, json: async () => body });
 
 function assistant(onPost, configured = true) {
-  const env = createApp(), calls = [];
+  const env = createApp(), calls = [], status = { configured, model: 'deepseek-flash' };
+  let checks = 0;
   Object.assign(env.ctx, {
     AbortController, location: { protocol: 'http:' },
     async fetch(url, options) {
-      if (url === '/api/assistant/status') return response({ configured, model: 'deepseek-flash' });
+      if (url === '/api/assistant/status') { checks++; return response({ ...status }); }
       assert.equal(url, '/api/assistant');
       const body = JSON.parse(options.body);
       calls.push(body);
@@ -20,7 +21,7 @@ function assistant(onPost, configured = true) {
     env.dispatch('input', { target: { dataset: { in: 'chat' }, value: text } });
     env.click('send');
   };
-  return { ...env, calls, send };
+  return { ...env, calls, send, status, checks: () => checks };
 }
 
 test('首页角色和顶栏都能打开小证，直接打开 HTML 无需网络', () => {
@@ -139,4 +140,149 @@ test('服务端拒绝密钥时保留离线解释，页面不回显请求凭据',
   assert.match(app.innerHTML, /密钥未生效/);
   assert.match(app.innerHTML, /最多 7 次/);
   assert.doesNotMatch(app.innerHTML, /sensitive-test-only/);
+  assert.match(app.innerHTML,/离线问答/);
+  assert.match(app.innerHTML,/刷新连接/);
+});
+
+test('二分讲解按节保留历史和失败的问题，换节不显示旧问题和草稿', async () => {
+  const { A, click, calls, send } = assistant(({question}) =>
+    question === '第一节追问' ? response({},503) : response({answer:'讲解成功'}));
+  click('start',{to:'material'});
+  click('chat'); await settle();
+  send('第一节问题'); await settle();
+  send('第一节追问'); await settle();
+  A.U.ins.chat = '未发送的草稿';
+  click('close'); click('sec',{i:'1'}); click('chat'); await settle();
+  assert.doesNotMatch(A.drawers.chat().body,/第一节问题|第一节追问|重试/);
+  assert.doesNotMatch(A.drawers.chat().foot,/未发送的草稿/);
+  send('第二节问题'); await settle();
+  assert.match(calls[2].context,/第 2 节/);
+  assert.deepEqual(calls[2].history,[]);
+  click('close'); click('sec',{i:'0'}); click('chat'); await settle();
+  assert.match(A.drawers.chat().body,/第一节追问/);
+  click('chatRetry'); await settle();
+  assert.deepEqual(calls[3],calls[1]);
+});
+
+test('刷新离线连接不自动发送，较早的失败问题仍可按原始上下文重试', async () => {
+  let failing = true;
+  const { A, click, calls, send, status } = assistant(() =>
+    failing ? response({},503) : response({answer:'重试成功'}));
+  click('chat'); await settle();
+  send('保留这个问题'); await settle();
+  status.configured = false;
+  click('close'); click('chat'); await settle();
+  assert.match(A.drawers.chat().foot,/刷新连接/);
+  assert.match(A.drawers.chat().body,/重试/);
+  send('什么是二分查找？');
+  assert.match(A.currentChatTurn().local,/最多 7 次/);
+  status.configured = true;
+  failing = false;
+  click('chatRefresh'); await settle();
+  assert.equal(calls.length,1);
+  assert.doesNotMatch(A.drawers.chat().sub,/在线/);
+  send('后来的问题'); await settle();
+  const retry = A.drawers.chat().body.match(/data-act="chatRetry" data-id="(\d+)"/);
+  assert.ok(retry);
+  click('chatRetry',{id:retry[1]}); await settle();
+  assert.deepEqual(calls[2],calls[0]);
+  assert.equal((A.drawers.chat().body.match(/保留这个问题/g)||[]).length,1);
+  assert.match(A.drawers.chat().sub,/在线/);
+});
+
+test('状态报告认证或余额异常时说明由老师处理，修复后可主动恢复', async () => {
+  for (const [issue, message] of [['auth', /密钥|认证/], ['balance', /额度|余额/]]) {
+    const { A, status, send, click, calls } = assistant(() => response({answer:'已恢复'}));
+    status.issue = issue;
+    click('chat'); await settle();
+    const chat = A.drawers.chat();
+    assert.match(chat.sub,/离线问答/);
+    assert.match(chat.foot,message);
+    assert.match(chat.foot,/老师/);
+    assert.match(chat.foot,/刷新连接/);
+    send('能再用猜数字解释一遍二分吗？'); await settle();
+    assert.equal(calls.length,0);
+    assert.match(A.currentChatTurn().local,/最多 7 次/);
+    delete status.issue;
+    click('chatRefresh'); await settle();
+    assert.doesNotMatch(A.drawers.chat().foot,/老师/);
+    send('再换个例子'); await settle();
+    assert.equal(calls.length,1);
+    assert.match(A.drawers.chat().sub,/在线/);
+  }
+});
+
+test('离线手输推荐原句与点击得到一致讲解', async () => {
+  const { A, click, send } = assistant(() => assert.fail(),false);
+  click('node',{id:'qsort'}); click('chat'); await settle();
+  send('最容易出错的地方在哪里？');
+  assert.equal(A.currentChatTurn().local,A.esc(A.topics.qsort.tip));
+});
+
+test('分级提示与检查入口可以连续使用，始终走本地规则', async () => {
+  const { A, click, calls } = assistant(() => assert.fail());
+  A.S = A.K.newSession('F');
+  A.K.autoTo(A.S,'support');
+  click('saccept'); click('chat'); await settle();
+  click('ask',{q:'hint'});
+  assert.match(A.drawers.chat().body,/data-q="hint"/);
+  click('ask',{q:'hint'});
+  assert.equal(A.S.support.cur.level,3);
+  click('ask',{q:'chk'});
+  assert.match(A.drawers.chat().body,/data-q="chk"/);
+  A.U.ins.chat = '不要直接给答案，给我一个提示';
+  click('send'); await settle();
+  assert.equal(A.S.support.cur.level,4);
+  assert.equal(calls.length,0);
+});
+
+test('短课本题提交后能离线追问解析，翻题和重练立即恢复规则限制', async () => {
+  const { A, click, send, status, checks, calls } = assistant(() => assert.fail(),false);
+  click('node',{id:'qsort'}); click('topicPage',{page:'1'});
+  click('topicPick',{v:'0'}); click('chat'); await settle();
+  send('这题怎么做？');
+  assert.match(A.currentChatTurn().local,/规则/);
+  click('ask',{q:'rules'});
+  assert.match(A.drawers.chat().body,/data-q="rules"/);
+  assert.equal(checks(),0);
+  click('close'); click('topicSubmit'); click('chat'); await settle();
+  assert.match(A.drawers.chat().body,/本题|这道题/);
+  send('这道单选题为什么错了？');
+  assert.match(A.currentChatTurn().local,/跳过这五个数/);
+  click('close'); click('topicNext'); status.configured = true;
+  for (const ids of [[2,4,1,0,3],[0,2]]) {
+    for (const v of ids) click('topicPick',{v:String(v)});
+    click('topicSubmit'); click('topicNext');
+  }
+  click('topicRetry',{mode:'wrong'}); click('chat'); await settle();
+  assert.doesNotMatch(A.drawers.chat().body,/跳过这五个数|这题为什么/);
+  send('本题解析'); await settle();
+  assert.match(A.currentChatTurn().local,/规则/);
+  assert.equal(calls.length,0);
+  assert.equal(checks(),1);
+});
+
+test('短课联网讲题仅携带当前题材料和课程解析，翻题隔离历史', async () => {
+  const { A, click, send, calls, checks } = assistant(() => response({answer:'本题的推导'}));
+  click('node',{id:'qsort'}); click('topicPage',{page:'1'});
+  click('topicPick',{v:'0'}); click('topicSubmit');
+  A.U.src.test = { code:'PRIVATE CODE' };
+  A.topicProgress().history[0].extra = 'PRIVATE PICK';
+  click('chat'); await settle();
+  send('这一步是如何推导的？'); await settle();
+  assert.match(calls[0].context,/用 4 作基准/);
+  assert.match(calls[0].context,/跳过这五个数/);
+  assert.doesNotMatch(JSON.stringify(calls[0]),/PRIVATE|你的选择|你的作答|递归追踪/);
+  click('close'); click('topicNext'); click('chat'); await settle();
+  assert.doesNotMatch(A.drawers.chat().body,/本题的推导/);
+  send('这道题怎么做'); await settle();
+  assert.equal(checks(),1);
+  assert.equal(calls.length,1);
+  click('close');
+  for (const v of [2,4,1,0,3]) click('topicPick',{v:String(v)});
+  click('topicSubmit'); click('chat'); await settle();
+  send('为什么要先选这个数？'); await settle();
+  assert.deepEqual(calls[1].history,[]);
+  assert.match(calls[1].context,/每组取首个数作基准/);
+  assert.doesNotMatch(calls[1].context,/跳过这五个数/);
 });

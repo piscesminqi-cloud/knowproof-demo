@@ -18,14 +18,25 @@ function json(res, status, value) {
 }
 const error = (res, status, message) => json(res, status, { error: message });
 
-function sameOrigin(req) {
+// 本地仅允许回环地址。生产环境按指定的 HTTPS 域名校验，不信任客户端的转发请求头。
+function publicAddress(value) {
+  if (!value) return null;
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' ||
+      url.search || url.hash || url.hostname.includes('*')) throw new Error('invalid public origin');
+  return url;
+}
+
+function sameOrigin(req, address) {
   const { host, origin, 'sec-fetch-site': site } = req.headers;
-  if (!/^(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/.test(host)) return false;
-  if (Number(host.split(':')[1] || 80) !== req.socket.localPort) return false;
-  if (origin && origin !== 'http://' + host) return false;
-  if (req.method !== 'POST') return true;
-  if (site && site !== 'same-origin') return false;
-  return !!origin || site === 'same-origin';
+  if (address) {
+    if (host !== address.host) return false;
+  } else {
+    if (!/^(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/.test(host)) return false;
+    if (Number(host.split(':')[1] || 80) !== req.socket.localPort) return false;
+  }
+  if (origin && origin !== (address?.origin ?? 'http://' + host)) return false;
+  return req.method !== 'POST' || (!!origin && (!site || site === 'same-origin'));
 }
 
 function validate(input) {
@@ -82,7 +93,7 @@ function messages({ stage, question, context, history }) {
   ];
 }
 
-async function answer(res, input, { apiKey, model, fetchImpl }) {
+async function answer(res, input, { apiKey, model, fetchImpl, setIssue }) {
   const client = new AbortController();
   const cancel = () => client.abort();
   res.once('close', cancel);
@@ -96,12 +107,17 @@ async function answer(res, input, { apiKey, model, fetchImpl }) {
     if (!upstream.ok) {
       await upstream.body?.cancel();
       if (upstream.status === 429) return error(res, 429, '小证正在处理较多提问，请稍后再试。');
-      if (upstream.status === 401 || upstream.status === 403) return error(res, 502, '模型服务未通过认证，请检查本机密钥配置。');
-      if (upstream.status === 402) return error(res, 502, '模型服务余额不足，请检查服务账户。');
+      if ([401,403,402].includes(upstream.status)) {
+        const issue = upstream.status === 402 ? 'balance' : 'auth';
+        setIssue(issue);
+        return error(res, 502, serviceError[issue]);
+      }
       return error(res, 502, '模型服务暂时不可用，请稍后再试。');
     }
     const content = (await upstream.json())?.choices?.[0]?.message?.content;
     if (typeof content !== 'string' || !content.trim()) return error(res, 502, '小证没有返回有效回复，请重新提问。');
+    if (content.includes(apiKey)) return error(res, 502, '回复内容异常，请重新提问。');
+    setIssue(null);
     json(res, 200, { answer: content.trim(), model });
   } catch (err) {
     if (client.signal.aborted) return;
@@ -170,46 +186,73 @@ async function serve(req, res, path) {
   }
 }
 
+const serviceError = {
+  auth: '模型服务未通过认证，请联系老师。',
+  balance: '模型服务余额不足，请联系老师。'
+};
+
 export function createServer({
   apiKey = process.env.DEEPSEEK_API_KEY || '',
   model = process.env.DEEPSEEK_MODEL || '',
+  publicOrigin = '',
+  dailyLimit = publicOrigin ? 200 : Infinity,
   fetchImpl = globalThis.fetch
 } = {}) {
   apiKey = apiKey.trim();
   model = model.trim() || 'deepseek-flash';
   if (model === apiKey || /^sk-/i.test(model) || !/^[a-z0-9._-]{1,80}$/i.test(model)) model = 'deepseek-flash';
-  // 本地单用户服务，共享一个滚动窗口，限制意外重复点击产生的请求。
+  const address = publicAddress(publicOrigin);
+  if ((address || dailyLimit !== Infinity) && (!Number.isSafeInteger(dailyLimit) || dailyLimit < 0)) {
+    throw new Error('invalid daily limit');
+  }
+  // 同一服务进程共享限额。认证或余额异常时短暂停用上游，课程本身继续工作。
   const recent = [];
-  let active = 0;
+  let active = 0, today = 0, used = 0, issue, retryAt;
+  function setIssue(reason) {
+    issue = reason;
+    retryAt = Date.now() + 60_000;
+  }
+  function status() {
+    if (Date.now() >= retryAt) issue = null;
+    return { configured: Boolean(apiKey) && dailyLimit !== 0, model, ...(issue && { issue }) };
+  }
   return http.createServer({ headersTimeout: 10_000, requestTimeout: 15_000 }, async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('Content-Security-Policy', "base-uri 'none'; frame-ancestors 'none'; object-src 'none'; connect-src 'self'");
     try {
-      if (!sameOrigin(req)) return error(res, 403, '请从本机打开的知证页面提问。');
+      if (req.url === '/healthz' && (req.method === 'GET' || req.method === 'HEAD')) {
+        return json(res, 200, { ok:true });
+      }
+      if (!sameOrigin(req, address)) return error(res, 403, '请在当前知证网站中提问。');
       let path;
       try { path = decodeURIComponent(req.url.split('?')[0]); }
       catch { return error(res, 404, '没有找到这个文件。'); }
       if (path !== '/api/assistant') {
         if (req.method !== 'GET' && req.method !== 'HEAD') return error(res, 405, '不支持这种请求方式。');
-        if (path === '/api/assistant/status') return json(res, 200, { configured: !!apiKey, model });
+        if (path === '/api/assistant/status') return json(res, 200, status());
         return await serve(req, res, path);
       }
       if (req.method !== 'POST') return error(res, 405, '请使用 POST 方式提问。');
       const input = await readInput(req, res);
       if (!input || res.destroyed) return;
       if (input.stage === 'verify') return error(res, 403, '独立检测期间不提供模型解题帮助，请查看页面上的检测规则。');
-      if (!apiKey) return error(res, 503, '本机还没有配置小证的模型密钥，可以继续使用预设问答。');
-      const now = Date.now();
+      const service = status();
+      if (!service.configured) return error(res, 503, '在线助教暂未开启，可以继续使用课程讲解。');
+      if (service.issue) return error(res, 502, serviceError[service.issue]);
+      const now = Date.now(), day = Math.floor(now / 86_400_000);
+      if (today !== day) { today = day; used = 0; }
+      if (used >= dailyLimit) return error(res, 429, '今日提问次数已用完，可以继续使用课程讲解。');
       while (recent.length && recent[0] <= now - 60_000) recent.shift();
       if (active >= 2 || recent.length >= 20) return error(res, 429, '提问太频繁，请稍后再试。');
       recent.push(now);
       active++;
-      try { await answer(res, input, { apiKey, model, fetchImpl }); }
+      used++;
+      try { await answer(res, input, { apiKey, model, fetchImpl, setIssue }); }
       finally { active--; }
     } catch {
-      if (!res.headersSent && !res.destroyed) error(res, 500, '本机服务暂时无法处理请求，请稍后再试。');
+      if (!res.headersSent && !res.destroyed) error(res, 500, '服务暂时无法处理请求，请稍后再试。');
     }
   });
 }
@@ -225,15 +268,24 @@ function start() {
     process.exitCode = 1;
     return;
   }
-  const server = createServer();
+  const publicOrigin = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL || '';
+  const dailyLimit = process.env.ASSISTANT_DAILY_LIMIT?.trim();
+  let server;
+  try {
+    server = createServer({ publicOrigin, dailyLimit:dailyLimit ? Number(dailyLimit) : undefined });
+  } catch {
+    console.error('请检查 PUBLIC_ORIGIN 是否为完整的 HTTPS 站点地址，以及 ASSISTANT_DAILY_LIMIT 是否为非负整数。');
+    process.exitCode = 1;
+    return;
+  }
   server.on('error', err => {
     console.error(err.code === 'EADDRINUSE'
       ? '端口已被占用，请先停止已运行的知证服务，或修改 .env 中的 PORT 后重启。'
       : '无法启动本机服务，请检查端口和本机权限。');
     process.exitCode = 1;
   });
-  server.listen(port, '127.0.0.1', () => {
-    console.log('知证已启动，请打开 http://127.0.0.1:' + server.address().port + '/');
+  server.listen(port, publicOrigin ? '0.0.0.0' : '127.0.0.1', () => {
+    console.log('知证已启动，请打开 ' + (publicOrigin || 'http://127.0.0.1:' + server.address().port + '/'));
   });
 }
 

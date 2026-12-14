@@ -1,0 +1,10 @@
+{
+  "name": "knowproof",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22 <27" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.js"
+  }
+}

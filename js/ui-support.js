@@ -47,7 +47,7 @@
     let body;
     if (t.kind === 'code') { const task = D.CODE[t.codeTask]; const cs = A.cst(k, task, c.level === 4 ? st.l4fill : null); body = `<p class="stem">${task.statement}</p>${A.codeBlock(k, task)}${wrong ? A.judgeTable(cs.last, { trace: true }) : ''}`; }
     else if (t.kind === 'reflect') body = `${lowTable(S)}<p class="stem" style="margin-top:18px">${t.stem}</p>${A.mcq(k, t.options)}`;
-    else body = `<p class="stem">${t.stem}</p>${A.mcq(k, t.options)}`;
+    else body = `<p class="stem">${t.stem}</p>${A.quiz.exhibit(t)}${A.mcq(k, t.options)}`;
     const ask = st.hints.length && !c.capped;
     const bar = !wrong ? '' : A.U.pro.sup === 'show' ? A.pro({ why: `已经连续 ${c.tries} 次没有通过`, text: `试试下一级「${D.LADDER[c.level].name}」？`,
         acts: [['查看下一级提示', 'shint', ' data-pro="1"', ''], ['我再试试', 'prox', ' data-k="sup"'], ['换一种方式', 'sswitch', ' data-pro="1"']] })

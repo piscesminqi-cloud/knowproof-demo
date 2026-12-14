@@ -29,7 +29,7 @@ function player() {
 test('自动演示复用真实评估和分级辅导，75 秒结束并停留在报告', () => {
   const { A, app, queue, tick, click } = player();
   assert.match(A.drawers.demo().body, /data-act="tourStart"/);
-  assert.match(A.drawers.demo().body, /href="original\/index.html"/);
+  assert.match(A.drawers.demo().body, /href="新旧版对比\.html"/);
   click('tourStart');
   assert.match(app.innerHTML, /class="tour-screen" inert/);
   assert.equal(A.S.persona, 'F');

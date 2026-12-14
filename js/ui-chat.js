@@ -19,7 +19,7 @@
     const n = course();
     if (!n) return A.courseHelp.answer(id);
     const l = A.topics[n.id];
-    if (id === 'rules') return '每题选一个答案，选完会看到解析。做完三题可以看报告，并单独重练错题。';
+    if (id === 'rules') return '单选题选一项，多选题至少选两项。排序题按顺序点完所有选项，再点已选项可以移除。提交后看解析，三题做完可以在报告里单独重练错题。';
     if (id === 'walkthrough') return [l.example, ...l.steps].map(esc).join('<br>');
     if (id === 'algorithm') return '<pre><code>' + esc(l.code) + '</code></pre>';
     return esc(id === 'pitfalls' ? l.tip : l.intro);

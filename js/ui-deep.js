@@ -10,9 +10,9 @@
     variant: '数组降序时，「q[mid] ≤ x」的元素集中在右侧。要找第一个满足条件的位置：条件成立时答案在 mid 或其左侧，写 r = mid；否则写 l = mid + 1；mid 向下取整。',
   };
   const RAPID_EXPLAIN = { q1: '二分的前提是存在一条分界线：一侧全部满足某个性质，另一侧全部不满足。与数据量、是否有重复、长度奇偶无关。',
-    q2: '这段代码找的是第一个 ≥ x 的位置。q = [1, 2, 2, 3, 3, 4] 中第一个 ≥ 3 的元素在下标 3。',
+    q2: '中点依次是 2、4、3，区间从 [0, 5] 缩到 [3, 5]、[3, 4]、[3, 3]。下标 4 也对应 3，但不是第一个。',
     q3: '区间只剩两个数时，(l + r) / 2 向下取整等于 l。执行 l = mid 后区间不变，循环无法结束。加 1 使 mid 向上取整。',
-    q4: '循环会正常结束。若 x 大于所有数，l 停在最后一位。否则 l 停在第一个 ≥ x 的位置。两种情况都要再检查 q[l] == x。' };
+    q4: '查找 6 时会停在下标 2，对应的值是 7，并没有命中。若 x 大于所有数，l 停在最后一位。否则 l 停在第一个 ≥ x 的位置。两种情况都要再检查 q[l] == x。' };
 
   /* ---------- 构造反例 ---------- */
   const parse = () => { const c = A.U.counter; const qs = (A.U.ins.cq || '').trim(), xs = (A.U.ins.cx || '').trim();
@@ -90,7 +90,7 @@
       <section class="card"><h2 class="sec-h">五项能力</h2>${A.dimList(dg, { base, compact: true })}${A.legend3()}</section>
       <details class="fold"><summary>逐题结果（3 题）</summary><div class="fold-b"><table class="tbl"><thead><tr><th>题号</th><th>题目</th><th>题型</th><th>结果</th><th>说明</th><th></th></tr></thead><tbody>${p.tasks.map((t, i) => { const T = D.DEEP[t], r = S.deep.results[t], ev = S.evidence.find((e) => e.id === r.ev);
         return `<tr><td class="mono">${i + 1}</td><td>${T.name}</td><td>${T.type}</td><td>${A.mark(r.ok)} ${A.okWord(r.ok)}</td><td class="muted small">${esc(ev.note)}</td><td>${A.evchips([r.ev])}</td></tr>`; }).join('')}</tbody></table></div></details>
-      <details class="fold"><summary>查看题目解析</summary><div class="fold-b"><h4>基础练习</h4><ol class="explains">${D.RAPID.map((q) => `<li><b>答案 ${q.answer}。</b>${RAPID_EXPLAIN[q.id]}</li>`).join('')}</ol>
+      <details class="fold"><summary>查看题目解析</summary><div class="fold-b"><h4>基础练习</h4><ol class="explains">${D.RAPID.map((q) => `<li><b>答案 ${S.rapid.archived ? 'B' : q.answer}。</b>${RAPID_EXPLAIN[q.id]}</li>`).join('')}</ol>
         <h4 style="margin-top:14px">进阶练习</h4><ol class="explains">${p.tasks.map((t) => `<li><b>${D.DEEP[t].name}。</b>${EXPLAIN[t] || D.DEEP[t].rubric.map((r) => r.name).join('。')}</li>`).join('')}</ol></div></details>`; };
 
   A.acts.afterDeep = () => {

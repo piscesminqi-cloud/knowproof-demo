@@ -52,7 +52,7 @@
   /* ---------- 会话与证据 ---------- */
   function newSession(persona) {
     return { v: 2, persona: persona || 'me', stage: 'home', reached: 0, started: false, paused: false,
-      evidence: [], log: [], rapid: { idx: 0, ans: {}, done: false }, reflect: null,
+      evidence: [], log: [], rapid: { version:2, idx: 0, ans: {}, done: false }, reflect: null,
       deep: { plan: null, idx: 0, done: false, results: {} },
       support: { rounds: [], cur: null, offered: false, done: false },
       verify: { status: null, parts: null, tries: 0 }, star4: { status: null }, star5: { status: null },

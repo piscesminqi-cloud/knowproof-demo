@@ -44,11 +44,11 @@ test('只回答部分基础题时，优先检查实际错误，不推断未答�
   assert.doesNotMatch(partial.snaps.rapid.label.name, /掌握|稳定/);
   assert.doesNotMatch(partial.deep.plan.reason, /薄弱|全部答对/);
   assert.equal(rapid({ q3: 'A' }).deep.plan.target, 'counter');
-  assert.doesNotMatch(rapid({ q1: 'B', q2: 'B', q4: 'B' }).deep.plan.reason, /全部答对/);
+  assert.doesNotMatch(rapid({ q1: 'B', q2: 'D', q4: 'A' }).deep.plan.reason, /全部答对/);
 });
 
 test('部分作答出现多项错误时，辅导仍优先指向实际薄弱项', () => {
-  const s = rapid({ q2: 'A', q4: 'A' });
+  const s = rapid({ q2: 'A', q4: 'B' });
   for (const id of s.deep.plan.tasks) K.deepSubmit(s, id, { skip: true });
   assert.deepEqual(K.pickStrategy(s).list, ['s2', 's3']);
 });

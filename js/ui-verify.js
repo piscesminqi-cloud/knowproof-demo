@@ -53,7 +53,7 @@
     return `${A.head('verify', '独立检测')}
       <div class="rules"><span>共 4 题，独立完成后统一提交。可检查语法，提交后查看测试结果。</span></div>
       <section class="card q">${A.qhead(1, 4, '代码填空', CT.dims)}<p class="stem">${CT.statement}</p>${A.codeBlock('vcode', CT)}</section>
-      ${V.mcq.map((q, i) => `<section class="card q">${A.qhead(i + 2, 4, '单项选择', [q.dim])}<p class="stem">${q.stem}</p>${A.mcq(q.id, q.options)}</section>`).join('')}
+      ${V.mcq.map((q, i) => `<section class="card q">${A.qhead(i + 2, 4, q.type, [q.dim])}<p class="stem">${q.stem}</p>${A.quiz.exhibit(q)}${A.mcq(q.id, q.options)}</section>`).join('')}
       <section class="card q">${A.qhead(4, 4, '编程', PT.dims)}<p class="stem">${PT.statement}</p>${A.editor('vprog', PT)}
         <div class="runbar"><button class="btn ghost sm" data-act="vsyntax">检查语法</button>${sx ? (sx.ok ? `<span class="vd AC">${A.icon('ok', 13, 3)}语法正确</span>` : `<span class="vd">${A.icon('no', 13, 3)}第 ${sx.line} 行：${esc(sx.msg)}</span>`) : ''}</div></section>
       <div class="actions submitbar">${progress()}</div>`;

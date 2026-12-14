@@ -50,7 +50,7 @@
   body:has(dialog[open]) { overflow:hidden }
   .tools { border-bottom:1px solid var(--line); gap:24px; padding:0 2vw }
   .tools strong { margin-right:auto }
-  .versions { gap:18px }
+  .versions { gap:18px; white-space:nowrap }
   .versions button { min-height:50px; border-bottom:2px solid transparent }
   .tools form { display:flex }
   .close { min-width:44px; min-height:44px; font-size:28px; line-height:1 }
@@ -107,9 +107,8 @@
 <header>
   <div class="wrap bar">
     <div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>知证</b><span><i class="topic" style="font-style:normal">二分查找 · </i>新旧版对比</span></div>
-    <nav class="links" aria-label="打开演示">
-      <a href="original/index.html" target="_blank" rel="noopener"><span class="long">打开</span>原版</a>
-      <a href="index.html" target="_blank" rel="noopener"><span class="long">打开</span>新版</a>
+    <nav class="links" aria-label="课程与演示">
+      <a href="index.html#map" target="_blank" rel="noopener"><span class="long">打开</span>知识地图</a>
       <a href="知证-75秒演示.mp4" target="_blank" rel="noopener">75 秒演示</a>
     </nav>
   </div>
@@ -127,15 +126,15 @@
   <div class="pair">
     <figure>
       <button class="shot" aria-haspopup="dialog"><img width="1280" height="720" alt=""></button>
-      <figcaption><b>原版</b><p></p></figcaption>
+      <figcaption><b>改版前</b><p></p></figcaption>
     </figure>
     <figure>
       <button class="shot" aria-haspopup="dialog"><img width="1280" height="720" alt=""></button>
-      <figcaption><b>新版</b><p></p></figcaption>
+      <figcaption><b>改版后</b><p></p></figcaption>
     </figure>
   </div>
   <div class="notes">
-    <span>二分查找 · 初次学习流程</span>
+    <span>二分查找 · 七组界面截图</span>
     <span><span class="keys">按 ← → 切换步骤　</span>点击截图可放大查看</span>
   </div>
   <noscript>请启用 JavaScript 查看七组截图。</noscript>
@@ -143,8 +142,8 @@
 <dialog aria-labelledby="preview-title">
   <div class="tools">
     <strong id="preview-title" aria-live="polite"></strong>
-    <div class="versions" role="group" aria-label="切换版本">
-      <button>原版</button><button>新版</button>
+    <div class="versions" role="group" aria-label="切换对比截图">
+      <button>改版前</button><button>改版后</button>
     </div>
     <button id="zoom">放大</button>
     <form method="dialog"><button class="close" aria-label="关闭大图" autofocus>×</button></form>

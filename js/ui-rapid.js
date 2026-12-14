@@ -17,7 +17,7 @@
     if (R.done) return { html: `${A.head('rapid', '基础练习')}<section class="card"><h2>基础练习已完成</h2><div class="actions"><button class="btn" data-act="start" data-to="state">查看练习结果${A.icon('arrow', 16)}</button></div></section>` };
     const i = Math.min(R.idx, n - 1), q = D.RAPID[i], a = R.ans[q.id] || {};
     return { html: `${A.head('rapid', '基础练习', i === 0 ? '不会的题可以跳过，跳过不算答错。' : '')}
-      <section class="card q">${A.qhead(i + 1, n, q.type)}<p class="stem">${esc(q.stem)}</p>${q.code ? A.code(q.code) : ''}
+      <section class="card q">${A.qhead(i + 1, n, q.type)}<p class="stem">${esc(q.stem)}</p>${A.quiz.exhibit(q)}
       ${q.id === 'q4' ? `<details class="fold rapid-ref"><summary>回看第 2 题的代码</summary><div class="fold-b">${A.code(D.TPL1)}</div></details>` : ''}
       ${A.mcq('rapid', q.options, { value: a.final || null })}
       ${q.askConf ? `<div class="conf"><span>你对这个答案有多大把握？</span><span class="seg" role="group" aria-label="把握程度">${Object.keys(A.CONF).map((c) => `<button class="${a.conf === c ? 'on' : ''}" aria-pressed="${a.conf === c}" data-act="conf" data-v="${c}">${A.CONF[c]}</button>`).join('')}</span></div>${A.amb('rapid', ['conf'])}` : ''}

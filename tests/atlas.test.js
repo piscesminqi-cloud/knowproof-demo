@@ -2,6 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createApp } = require('./browser');
 
+function submit(click, answer) {
+  for (const id of [].concat(answer)) click('topicPick', { v: String(id) });
+  click('topicSubmit');
+}
+
 // 同一课程可在图和辅助列表中各有入口，只要求操作和课程编号属于同一元素。
 function hasEntry(app, action, id) {
   const tag = new RegExp('<[^>]*data-act="' + action + '"[^>]*>', 'g');
@@ -67,7 +72,8 @@ test('从目录学习后返回目录，切回地图仍能继续二分练习和�
   click('node', { id: 'euler' });
   assert.equal(A.activeTopic()?.id, 'euler');
   click('topicPage', { page: '1' });
-  click('topicAnswer', { v: '0' });
+  const first = A.challenges.euler[0].answer;
+  submit(click, first);
   assert.match(app.innerHTML,/class="course-back" data-act="courseBack".*返回目录/);
   click('courseBack');
   assert.equal(A.U.atlas.view, 'list');
@@ -83,7 +89,7 @@ test('从目录学习后返回目录，切回地图仍能继续二分练习和�
   A.locateTopic('euler');
   click('atlasVisit', { id: 'euler' });
   assert.equal(A.activeTopic()?.id, 'euler');
-  assert.equal(A.topicProgress().answers[0], 0);
+  assert.deepEqual(A.topicProgress().answers[0], first);
   assert.equal(A.topicRecordCount(), 1);
 });
 
@@ -109,17 +115,21 @@ test('归并排序能翻回上一题，报告能回看作答，已交的答案�
   click('atlasVisit',{id:'msort'});
   click('topicPage',{page:'1'});
   const p = A.topicProgress();
-  click('topicAnswer',{v:'1'});
+  const bank = A.challenges.msort;
+  submit(click, bank[0].answer);
   click('topicNext');
   assert.match(app.innerHTML,/上一题/);
   click('topicPrev');
   assert.equal(p.index,0);
-  click('topicAnswer',{v:'2'});
-  assert.equal(p.answers[0],1);
+  click('topicPick',{v:'2'});
+  click('topicClear');
+  click('topicSubmit');
+  assert.deepEqual(p.answers[0],bank[0].answer);
+  assert.equal(p.history.length,1);
   click('topicNext');
   assert.equal(p.index,1);
-  for (const v of ['0','2']) {
-    click('topicAnswer',{v});
+  for (const q of bank.slice(1)) {
+    submit(click,q.answer);
     click('topicNext');
   }
   assert.equal(p.page,2);
@@ -128,6 +138,8 @@ test('归并排序能翻回上一题，报告能回看作答，已交的答案�
   assert.equal(p.index,0);
   for (const i of [0,1,2]) {
     assert.equal(p.index,i);
+    assert.ok(app.innerHTML.includes(A.esc(bank[i].why)));
+    assert.doesNotMatch(app.innerHTML,/data-act="topicSubmit"/);
     click('topicNext');
   }
   assert.equal(p.page,2);

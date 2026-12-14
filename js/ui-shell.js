@@ -81,7 +81,10 @@
         const pin = t.querySelector('.atlas-course.is-active');
         (pin || t).focus({ preventScroll:true });
         t.scrollIntoView({block:'start',behavior:'instant'});
-      } else t.scrollIntoView({ block: 'center' });
+      } else {
+        if (t.matches('.topic-feedback')) t.focus({preventScroll:true});
+        t.scrollIntoView({ block: 'center' });
+      }
     } A._focus = null; }
     if (A._focusChat) {
       if (A.U.drawer === 'chat') app.querySelector('[data-in="chat"]')?.focus({ preventScroll:true });

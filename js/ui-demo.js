@@ -46,7 +46,6 @@
         <button class="btn ghost sm" data-act="showSkipped">跳过检测后的学习路径</button>
         <nav aria-label="展示材料">
           <a href="新旧版对比.html" target="_blank" rel="noopener">新旧版对比</a>
-          <a href="original/index.html" target="_blank" rel="noopener">打开旧版</a>
           <a href="知证-75秒演示.mp4" target="_blank" rel="noopener">播放演示视频</a>
         </nav>
       </div>

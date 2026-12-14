@@ -148,13 +148,13 @@ test('限制请求频率与并发，完成后释放并发名额', async () => {
   assert.equal(count, 20);
 });
 
-test('仅开放课程静态资源，支持旧版、中文路径和视频分段播放', async () => {
+test('课程和进阶题库的静态资源可读取，支持中文路径和视频分段播放', async () => {
   const s = createServer({ apiKey: '' });
   for (const url of ['/', '/index.html', '/css/base.css?v=2', '/js/data.js', '/logo.svg', '/assets/xiaozheng.png', '/小证动作演示.html',
     '/assets/atlas.webp', '/assets/atlas-portrait.webp', '/js/atlas.js', '/js/atlas-view.js', '/css/atlas.css',
     '/js/atlas-search.js', '/css/atlas-search.css', '/js/topics-basic.js', '/js/topics-graph.js', '/js/topics-math.js', '/js/ui-topics.js', '/css/topics.css',
-    '/js/puppet-art.js', '/js/puppet.js', '/js/ui-companion.js', '/css/companion.css', '/original/',
-    '/original/index.html', '/original/js/data.js', '/original/css/base.css', '/新旧版对比.html', '/体验记录/01-home-after.jpg']) {
+    '/css/quiz.css', '/js/quiz.js', '/js/challenges-basic.js', '/js/challenges-graph.js', '/js/challenges-math.js',
+    '/js/puppet-art.js', '/js/puppet.js', '/js/ui-companion.js', '/css/companion.css', '/体验记录/01-home-after.jpg']) {
     const result = await request(s, encodeURI(url));
     assert.equal(result.status, 200, url);
     assert.ok(result.bytes.length > 0, url);
@@ -169,6 +169,36 @@ test('仅开放课程静态资源，支持旧版、中文路径和视频分段�
   assert.equal(partial.bytes.length, 18);
   assert.equal(partial.headers['content-range'], 'bytes 2-19/' + head.headers['content-length']);
   assert.equal((await request(s, video, { headers: { range: 'bytes=999999999-' } })).status, 416);
+});
+
+test('旧平台入口和脚本均返回 404，不再跳转或查找旧目录', async t => {
+  const s = createServer({ apiKey: '' });
+  const lookup = t.mock.method(fs, 'realpath');
+  for (const url of ['/original', '/original/', '/original/index.html', '/original/js/data.js',
+    '/original/js/engine.js?v=1', '/original/css/base.css', '/original/logo.svg', '/original/assets/xiaozheng.png']) {
+    const result = await request(s, url);
+    assert.equal(result.status, 404, url);
+    assert.equal(result.headers.location, undefined, url);
+  }
+  assert.equal(lookup.mock.callCount(), 0);
+});
+
+test('新旧版对比页保留七组截图，链接指向当前课程和视频', async () => {
+  const s = createServer({ apiKey: '' });
+  const page = await request(s, encodeURI('/新旧版对比.html'));
+  assert.equal(page.status, 200);
+  const html = page.bytes.toString();
+  assert.doesNotMatch(html, /original\//i);
+  assert.match(html, /href="index\.html#map"/);
+  assert.match(html, /href="知证-75秒演示\.mp4"/);
+  for (const id of ['01-home', '02-lesson', '03-rapid', '04-result', '05-path', '06-loop', '07-report']) {
+    assert.ok(html.includes(id), id);
+    for (const file of [id + '-before.jpg', id === '01-home' ? '13-atlas.jpg' : id + '-after.jpg']) {
+      const shot = await request(s, encodeURI('/体验记录/' + file), { method: 'HEAD' });
+      assert.equal(shot.status, 200, file);
+      assert.equal(shot.headers['content-type'], 'image/jpeg', file);
+    }
+  }
 });
 
 test('配置、源码仓库、测试文件和符号链接不对外提供', async t => {

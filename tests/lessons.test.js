@@ -86,3 +86,44 @@ test('跳过辅导时记录决定并直接进入独立检测', () => {
   assert.equal(A.S.stage, 'verify');
   assert.equal(A.S.verify.status, null);
 });
+
+test('二分四道基础题的答案位置各不相同，推演、评估和逐题回顾一致', () => {
+  const { A, app, click } = createApp();
+  click('start', { to:'rapid' });
+  assert.deepEqual(Array.from(A.D.RAPID, q => q.answer), ['B','D','C','A']);
+  for (const q of A.D.RAPID) {
+    assert.ok(app.innerHTML.includes(A.esc(q.stem)));
+    if (q.rows) assert.ok(app.innerHTML.includes('quiz-matrix'));
+    if (q.code) assert.ok(app.innerHTML.includes('<pre class="code">'));
+    click('pick', { key:'rapid', v:q.answer });
+    if (q.askConf) click('conf', { v:'high' });
+    click('rnext');
+  }
+  assert.equal(A.S.stage,'state');
+  assert.ok(app.innerHTML.includes('答对 4 / 4'));
+  for (const [i,ev] of A.S.evidence.entries()) {
+    assert.equal(ev.ok, 1);
+    assert.equal(ev.note,'选择 ' + A.D.RAPID[i].answer);
+  }
+});
+
+test('旧存档的二分草稿按新位置恢复一次，原有已提交的评估和选项记录不变', () => {
+  for (const done of [false,true]) {
+    const { A, map } = createApp();
+    const ans = Object.fromEntries(['q1','q2','q3','q4'].map(id => [id,{ first:'B', final:'B' }]));
+    A.S.rapid = { idx:3, done, ans };
+    if (done) A.S.evidence = [{ stage:'rapid',task:'q2',id:'E01',ok:1,final:'B',note:'选择 B',dims:['reasoning'] }];
+    const saved = JSON.stringify(A.S.evidence);
+    A.save();
+    for (let i=0; i<2; ++i) {
+      const { A:current } = createApp(map);
+      assert.equal(JSON.stringify(current.S.evidence), saved);
+      for (const q of current.D.RAPID) {
+        assert.equal(current.S.rapid.ans[q.id].first, q.answer);
+        assert.equal(current.S.rapid.ans[q.id].final, q.answer);
+      }
+      assert.equal(!!current.S.rapid.archived,done);
+      current.save();
+    }
+  }
+});

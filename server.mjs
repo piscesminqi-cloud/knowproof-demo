@@ -121,11 +121,11 @@ const types = {
 
 // 只提供前端需要的公开文件。先检查原始路径，避免自动规范化掩盖父目录段。
 function publicFile(path) {
-  if (path === '/' || path === '/original/') return path + 'index.html';
+  if (path === '/') return '/index.html';
   if (path === '/新旧版对比.html' || path === '/小证动作演示.html' || path === '/知证-75秒演示.mp4') return path;
   if (/^\/体验记录\/[\w-]+\.jpg$/.test(path)) return path;
-  if (/^\/(?:original\/)?(?:index\.html|logo\.svg|js\/[\w-]+\.js|css\/[\w-]+\.css)$/.test(path)) return path;
-  if (/^\/(?:original\/)?assets\/(?:[\p{L}\p{N}_-]+\/)*[\p{L}\p{N}_-][\p{L}\p{N}._-]*\.(?:svg|png|jpe?g|webp|gif|avif|mp4|mp3|woff2?|ttf|otf)$/u.test(path)) return path;
+  if (/^\/(?:index\.html|logo\.svg|js\/[\w-]+\.js|css\/[\w-]+\.css)$/.test(path)) return path;
+  if (/^\/assets\/(?:[\p{L}\p{N}_-]+\/)*[\p{L}\p{N}_-][\p{L}\p{N}._-]*\.(?:svg|png|jpe?g|webp|gif|avif|mp4|mp3|woff2?|ttf|otf)$/u.test(path)) return path;
 }
 
 function byteRange(value, size) {
@@ -138,7 +138,6 @@ function byteRange(value, size) {
 
 async function serve(req, res, path) {
   const missing = () => error(res, 404, '没有找到这个文件。');
-  if (path === '/original') { res.writeHead(308, { Location: '/original/' }); return res.end(); }
   const relative = publicFile(path);
   if (!relative) return missing();
   const target = join(root, relative);

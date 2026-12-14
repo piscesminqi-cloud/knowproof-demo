@@ -124,11 +124,12 @@ test('关闭闲置标签页时不覆盖另一个标签页的学习记录', () =>
   idle.dispatch('pagehide');
   assert.equal(createApp(idle.map).A.S.rapid.idx, 1);
 });
-test('演示台可直接进入前后对比和备用视频', () => {
+test('演示台保留截图对比和备用视频，移除旧平台入口', () => {
   const { A } = createApp();
   const body = A.drawers.demo().body;
   assert.ok(body.includes('href="新旧版对比.html"'));
   assert.ok(body.includes('href="知证-75秒演示.mp4"'));
+  assert.doesNotMatch(body, /original\/|打开旧版/);
 });
 test('部分交卷的学习报告准确区分检测进度与暂未检测', () => {
   const { A, app, click } = learner();

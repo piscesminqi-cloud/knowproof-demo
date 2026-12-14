@@ -2,7 +2,7 @@
 (function () {
   const D = window.KP_DATA, K = window.KP, L = window.KP_LESSON;
   const KEY = 'kp_demo_v3';
-  const A = window.A = { D, K, L, views: {}, topics: {}, acts: {}, drawers: {}, onPick: {}, S: null, U: null };
+  const A = window.A = { D, K, L, views: {}, topics: {}, challenges: {}, acts: {}, drawers: {}, onPick: {}, S: null, U: null };
 
   A.freshU = () => ({ drawer: null, focusEv: null, nodeId: null, toast: null, code: {}, src: {}, pick: {}, text: {}, ins: {}, folds: {}, wrong: {},
     viz: { x: 3, mode: 'first', plus: true, step: 0 }, guess: null, counter: { q: '1, 5, 9', x: '1', tries: [], why: null, err: null },
@@ -12,7 +12,20 @@
   A.load = () => {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.v === 2 && s.persona === 'me' && K.stageIdx(s.stage) >= 0) return s;
+      if (s && s.v === 2 && s.persona === 'me' && K.stageIdx(s.stage) >= 0) {
+        // 旧练习交换了部分选项的位置，仅转换对应的选择，不重算已提交的成绩。
+        if (!s.rapid.version) {
+          const keys = { q2:'ADCB', q3:'ACBD', q4:'BACD' };
+          for (const [id,order] of Object.entries(keys)) {
+            const a = s.rapid.ans[id];
+            if (a) for (const k of ['first','final']) if (a[k]) a[k] = order['ABCD'.indexOf(a[k])];
+          }
+          if (s.rapid.done) s.rapid.archived = true;
+          s.rapid.version = 2;
+        }
+        A.restoreTopics(s.courses);
+        return s;
+      }
     } catch (e) { /* 本地存储不可用时仍允许练习 */ }
     return K.newSession('me');
   };
@@ -106,7 +119,7 @@
 
   /* 选择题 */
   A.mcq = (key, options, o) => { o = o || {}; const cur = o.value !== undefined ? o.value : A.U.pick[key];
-    return `<div class="opts" role="radiogroup">${options.map((op) => `<button class="opt${cur === op[0] ? ' on' : ''}" role="radio" aria-checked="${cur === op[0]}" data-act="pick" data-key="${key}" data-v="${op[0]}"${o.disabled ? ' disabled' : ''}><span class="k">${op[0]}</span><span>${o.html ? op[1] : esc(op[1])}</span></button>`).join('')}</div>`; };
+    return `<div class="opts ${A.quiz.shape(options.map(op => op[1]))}" role="radiogroup">${options.map((op) => `<button class="opt${cur === op[0] ? ' on' : ''}" role="radio" aria-checked="${cur === op[0]}" data-act="pick" data-key="${key}" data-v="${op[0]}"${o.disabled ? ' disabled' : ''}><span class="k">${op[0]}</span><span>${o.html ? op[1] : esc(op[1])}</span></button>`).join('')}</div>`; };
 
   A.courseTitle = title => {
     if (A.tour) return `<h1>${title}</h1>`;

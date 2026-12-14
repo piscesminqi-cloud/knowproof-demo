@@ -4,7 +4,7 @@
 
 ## GitHub 与云服务器
 
-将 [render.yaml](render.yaml) 随仓库部署到 Render，具体步骤见 [README](README.md)。密钥只添加到云服务的 Environment 中，本机的 `.env` 不会随代码上传。GitHub Pages 只提供静态页面，给学生的链接应使用实际的 Web Service 地址。
+优先使用 [Vercel 部署说明](README.md)。在项目设置中为 Production 单独添加 `DEEPSEEK_API_KEY` 并重新部署，密钥不要添加前端公开前缀。也可用 [render.yaml](render.yaml) 在 Render 创建 Node 服务。本机的 `.env` 不会随代码上传。GitHub Pages 只提供静态页面，给学生的链接应使用实际的 Web Service 地址。
 
 云端和本机都可以先不填密钥。网页会显示「离线问答」，内置例题、伪代码和解题回顾仍然可用。配置后请发送一个新问题，检查是否实际收到 DeepSeek 回答。遇到认证失败或余额不足时，服务会暂停尝试一分钟。检查账户或更新服务端配置后可重新检测。
 

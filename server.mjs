@@ -60,6 +60,17 @@ async function readInput(req, res) {
   }
   const tooLarge = () => { req.resume(); error(res, 413, '提交的内容过长，请缩短后再试。'); };
   if (Number(req.headers['content-length']) > maxBytes) return tooLarge();
+  // 部分托管环境在调用处理函数前已读完原始流。沿用同一套尺寸和结构校验。
+  if (req.readableEnded && req.body !== undefined) {
+    let input = req.body;
+    try {
+      if (Buffer.isBuffer(input) || typeof input === 'string') input = JSON.parse(input.toString());
+      if (Buffer.byteLength(JSON.stringify(input)) > maxBytes) return tooLarge();
+    } catch { return error(res, 400, '无法读取问题，请重新提交。'); }
+    const invalid = validate(input);
+    if (invalid) return error(res, 400, invalid);
+    return input;
+  }
   const chunks = [];
   let bytes = 0;
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
@@ -191,7 +202,11 @@ const serviceError = {
   balance: '模型服务余额不足，请联系老师。'
 };
 
-export function createServer({
+export function createServer(options) {
+  return http.createServer({ headersTimeout: 10_000, requestTimeout: 15_000 }, createHandler(options));
+}
+
+export function createHandler({
   apiKey = process.env.DEEPSEEK_API_KEY || '',
   model = process.env.DEEPSEEK_MODEL || '',
   publicOrigin = '',
@@ -216,7 +231,7 @@ export function createServer({
     if (Date.now() >= retryAt) issue = null;
     return { configured: Boolean(apiKey) && dailyLimit !== 0, model, ...(issue && { issue }) };
   }
-  return http.createServer({ headersTimeout: 10_000, requestTimeout: 15_000 }, async (req, res) => {
+  return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('Referrer-Policy', 'same-origin');
@@ -254,7 +269,7 @@ export function createServer({
     } catch {
       if (!res.headersSent && !res.destroyed) error(res, 500, '服务暂时无法处理请求，请稍后再试。');
     }
-  });
+  };
 }
 
 function start() {

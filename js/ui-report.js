@@ -17,7 +17,7 @@
     const summary = proven ? '已掌握' : status[S.verify.status] || '待检测';
     return { html: `${A.head('report', '学习报告')}
       <section class="card vres ${proven ? 'pass' : 'partial'}"><div><h2>二分查找 · ${summary}</h2>
-        <p>${proven ? '五项能力全部通过验证，已解锁「二分答案」和「离散化」。' : adv.why}</p>
+        <p>${proven ? '五项能力全部通过验证，推荐继续学「二分答案」或「离散化」。' : adv.why}</p>
         <div class="rstats"><div><b>${sealed}<small> / 5</small></b><span>项能力已验证</span></div><div><b>${S.evidence.length}</b><span>条作答记录</span></div><div><b>${rounds}</b><span>轮针对辅导</span></div></div>
         <div class="actions">${proven ? '<button class="btn lg" data-act="home">返回知识地图</button>' : A.pathButton(next, 'lg')}
           <button class="btn ghost" data-act="start" data-to="path">查看学习路径</button>

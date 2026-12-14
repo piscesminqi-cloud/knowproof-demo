@@ -337,7 +337,7 @@
     note(S, 'sys', `${n === 4 ? '四星任务' : '五星挑战'}：${S[key].status === 'pass' ? '通过' : '未通过'}`);
   }
 
-  /* ---------- 08 学习路径（规则决定，LLM 无权解锁知识点） ---------- */
+  /* ---------- 08 学习路径（规则决定推荐顺序） ---------- */
   const PATH_RULES = [
     { when: '尚未完成独立检测', then: '先完成独立检测', lane: 'remed' },
     { when: '独立检测未通过或部分通过', then: '有错题时针对辅导，只有漏答时直接重测', lane: 'remed' },
@@ -354,7 +354,7 @@
       reverify: { id: 'reverify', lane: 'remed', label: '重新进行独立检测', desc: '不经过辅导，直接再检测一次。', fit: '认为上次属于失误时' },
       star4: { id: 'star4', lane: 'deepen', label: '拔高：四星任务「旋转数组的最小值」', desc: '在新的约束下独立完成。通过后，本知识点记为「已掌握」。', fit: '独立检测通过后' },
       star5: { id: 'star5', lane: 'deepen', label: '挑战：五星任务「分巧克力」', desc: '竞赛风格的综合题，不影响已有的掌握结论。', fit: '学有余力时' },
-      next: { id: 'next', lane: 'next', label: '查看学习报告', desc: '查看五项能力的验证结果和已解锁的知识点。', fit: '五项能力全部验证后' },
+      next: { id: 'next', lane: 'next', label: '查看学习报告', desc: '查看五项能力的验证结果和建议的后续知识点。', fit: '五项能力全部验证后' },
       explore: { id: 'explore', lane: 'next', label: '查看下一知识点简介', desc: '先了解「二分答案」，「二分查找」仍记为「待检测」。', fit: '想先了解后续内容时' },
       report: { id: 'report', lane: 'next', label: '结束本次学习，查看报告', desc: '已有记录全部保留，未完成的部分记为「待检测」。', fit: '时间不够时' },
     };

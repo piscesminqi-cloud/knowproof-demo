@@ -16,7 +16,7 @@
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 2px solid #c8cedb; background: #fff; }
 .dot.sealed { background: var(--ok); border-color: var(--ok); } .dot.pending { background: var(--gold); border-color: var(--gold); }
-.dot.live { background: var(--brand); border-color: var(--brand); box-shadow: 0 0 0 3px rgba(113, 55, 117, .2); } .dot.lock { background: var(--line); border-color: var(--line); }
+.dot.live { background: var(--brand); border-color: var(--brand); box-shadow: 0 0 0 3px rgba(113, 55, 117, .2); }
 .chapters { display: grid; }
 .chap { padding: 20px 0 22px; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 .chap-h { display: flex; align-items: center; gap: 14px; }
@@ -36,7 +36,6 @@ details.chaprow > summary::after { margin-left: 4px; } details.chaprow > .fold-b
 .node .mark, .node .tag, .node svg, .node .st { margin-left: auto; }
 .node .mark { background: transparent; }
 .node.pending .tag { background: transparent; padding: 0; }
-.node.lock { color: var(--ink3); border-color: #edeef1; }
 .node.live { border-color: var(--brand); font-weight: 600; color: var(--brand-ink); }
 .node .st { font-size: 13px; font-weight: 400; }
 .node:hover { background: var(--brand-soft); border-color: var(--brand); }

@@ -4,7 +4,7 @@
 (function () {
   const A = window.A, D = A.D, K = A.K;
   const script = () => { const p = D.PERSONAS[A.S.persona]; return p && p.script; };
-  const on = () => !!(A.S.guide && script());
+  const on = () => !!(!A.activeTopic() && A.S.guide && script());
   const copy = (o) => Object.assign({}, o);
   const top = () => { A._top = true; };
 

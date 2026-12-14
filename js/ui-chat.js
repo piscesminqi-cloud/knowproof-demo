@@ -1,9 +1,38 @@
 /* 小证的提问抽屉。只有明确发送的问题才会交给同源服务，聊天内容不写入学习存档。 */
 (function () {
   const A = window.A, { esc, K, D } = A;
-  const { context, label, answer, match } = A.courseHelp;
+  const course = () => A.activeTopic() || (A.S.stage === 'home' && A.topicNode(A.S.lastTopic));
   const restricted = () => A.quiet() || A.S.stage === 'verify';
-  const scope = () => A.S.stage + (A.quiet() ? '-rules' : '');
+  const scope = () => (course() ? 'topic-' + course().id : A.S.stage) + (A.quiet() ? '-rules' : '');
+  const prompts = {
+    overview:'这个知识点讲的是什么？', walkthrough:'能把例题再讲一遍吗？',
+    pitfalls:'最容易出错的地方在哪里？', algorithm:'可以看看伪代码吗？', rules:'怎样作答和重练？'
+  };
+  const context = () => {
+    const n = course();
+    if (!n) return A.courseHelp.context();
+    if (A.quiet()) return ['随堂练习中，我可以解释作答规则。', ['rules']];
+    return [`正在学习「${n.name}」，可以从例题或易错点问起。`, ['walkthrough','overview','pitfalls','algorithm']];
+  };
+  const label = id => course() ? prompts[id] : A.courseHelp.label(id);
+  const answer = id => {
+    const n = course();
+    if (!n) return A.courseHelp.answer(id);
+    const l = A.topics[n.id];
+    if (id === 'rules') return '每题选一个答案，选完会看到解析。做完三题可以看报告，并单独重练错题。';
+    if (id === 'walkthrough') return [l.example, ...l.steps].map(esc).join('<br>');
+    if (id === 'algorithm') return '<pre><code>' + esc(l.code) + '</code></pre>';
+    return esc(id === 'pitfalls' ? l.tip : l.intro);
+  };
+  const match = text => {
+    const n = course();
+    if (!n) return A.courseHelp.match(text);
+    if (/规则|重练|作答|提交/.test(text)) return {id:'rules'};
+    if (/易错|注意|边界|陷阱/.test(text)) return {id:'pitfalls'};
+    if (/例|怎么(算|做)|计算|推导/.test(text)) return {id:'walkthrough'};
+    if (/代码|实现/.test(text)) return {id:'algorithm'};
+    if (text.includes(n.name) || /概念|定义|什么|解释|意思/.test(text)) return {id:'overview'};
+  };
   const turns = () => A.U.chat.filter(turn => turn.scope === scope());
   const live = () => !restricted() && A.U.chatMode === 'online';
   const waiting = () => turns().at(-1)?.pending;
@@ -12,9 +41,13 @@
 
   // 仅提供课程与进度摘要，不传学生姓名、代码、作答原文、日志或其他页面的对话。
   function learningSummary() {
-    const s = A.S;
+    const s = A.S, n = course();
+    if (n) {
+      const l = A.topics[n.id];
+      return [`课程：${n.chapter.name} · ${n.name}。${l.intro}`, l.example, ...l.steps, l.tip].join('\n').slice(0,1200);
+    }
     const lines = ['课程：二分查找。环节：' + D.STAGES[K.stageIdx(s.stage)].name + '。'];
-    if (s.stage === 'home') lines.push('先从猜数字开始。目前完整开放二分查找。');
+    if (s.stage === 'home') lines.push('可从猜数字开始，也可在知识地图选择任一知识点。');
     if (s.stage === 'material') {
       const i = s.lessonIndex || 0;
       lines.push(`第 ${i + 1} 节，${A.lesson.titles[i]}。`);
@@ -103,7 +136,7 @@
     try {
       const r = await fetch('/api/assistant', {
         method:'POST', headers:{'Content-Type':'application/json'}, redirect:'error', signal:controller.signal,
-        body:JSON.stringify({ question:turn.question, stage:A.S.stage, context:learningSummary(), history:recentHistory() })
+        body:JSON.stringify({ question:turn.question, stage:course() ? 'material' : A.S.stage, context:learningSummary(), history:recentHistory() })
       });
       if (!r.ok) {
         // 仅使用服务端返回的已知错误类别，避免把上游响应直接显示在页面。
@@ -156,15 +189,15 @@
     const concept = ['guess','plus1','sorted','tpl','overflow'].includes(id);
     // 课程的评估、判题和分级提示都由原规则执行。网络仅用于自由提问和概念讲解。
     if (live() && (!id || concept)) {
-      K.note(A.S, 'ondemand', '向小证提问（DeepSeek）');
+      if (!course()) K.note(A.S, 'ondemand', '向小证提问（DeepSeek）');
       request(turn);
       return;
     }
-    K.note(A.S, 'ondemand', '向小证查看课程讲解或规则');
+    if (!course()) K.note(A.S, 'ondemand', '向小证查看课程讲解或规则');
     const topic = id || match(question)?.id;
     if (A.quiet() && !ids.includes(topic)) {
       turn.local = '答题时我只能说明题意和规则。提交后可以一起看解题思路。';
-    } else if (topic) {
+    } else if (topic && (!course() || ids.includes(topic) || topic === 'rules')) {
       turn.local = answer(topic);
     } else {
       turn.local = '课程问答里还没有这个问题。可以试试下面的提问。';

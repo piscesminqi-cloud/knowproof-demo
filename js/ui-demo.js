@@ -63,8 +63,8 @@
       <div class="demo-sec"><h3>真实与模拟</h3><table class="tbl"><thead><tr><th>模块</th><th>演示版本</th></tr></thead><tbody>
         <tr><td>判题（填空题、手写代码）</td><td><span class="tag green">真实</span> 浏览器内解释执行</td></tr><tr><td>能力评估、学习路径</td><td><span class="tag green">真实</span> 固定规则实时计算</td></tr>
         <tr><td>评估说明、辅导话术</td><td><span class="tag gold">模拟</span> 预设文本，代替大模型</td></tr><tr><td>小证答疑</td><td>自由提问可接入 DeepSeek。离线时使用课程问答，检测和判题沿用本地规则</td></tr><tr><td>小证的触发条件</td><td><span class="tag green">真实</span> 按作答行为实时判断</td></tr>
-        <tr><td>文字作答评阅</td><td><span class="tag gold">模拟</span> 关键词规则</td></tr><tr><td>其余知识点、账号</td><td><span class="tag gold">模拟</span> 静态数据</td></tr></tbody></table></div>`;
-    return { title: '演示台', sub: '仅供汇报使用', body, cls: 'wide', foot: `<div class="rowbtns"><button class="btn ghost sm" data-act="restart">清空记录，重新开始</button><span class="sp"></span><span class="faint small">当前：${D.PERSONAS[S.persona].name} · ${st.name}</span></div>` }; };
+        <tr><td>文字作答评阅</td><td><span class="tag gold">模拟</span> 关键词规则</td></tr><tr><td>知识地图</td><td>二分查找含完整诊断。其余 40 节包含讲解、练习和报告，进度保存在本机。</td></tr></tbody></table></div>`;
+    return { title: '演示台', sub: '仅供汇报使用', body, cls: 'wide', foot: `<div class="rowbtns"><button class="btn ghost sm" data-act="restart">重新开始二分查找</button><span class="sp"></span><span class="faint small">当前：${D.PERSONAS[S.persona].name} · ${st.name}</span></div>` }; };
 
   document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.chk === 'llm') { A.acts.dllm(); A.save(); A.render(); } });
 })();

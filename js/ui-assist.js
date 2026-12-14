@@ -11,9 +11,12 @@
   const isCode = (c) => D.STRATEGIES[c.strategy].task.kind === 'code';
 
   /* 练习和检测进行中，助教只解答题意与规则 */
-  const quiet = A.quiet = () => { const S = A.S; return (S.stage === 'rapid' && !S.rapid.done) || (S.stage === 'deep' && !S.deep.done) || (S.stage === 'verify' && (!S.verify.status || A.U.redo)) || (S.stage === 'path' && !!A.U.pathTask); };
+  const quiet = A.quiet = () => {
+    const p = A.topicProgress();
+    if (p) return p.page === 1 && p.answers[p.index] == null;
+    const S = A.S; return (S.stage === 'rapid' && !S.rapid.done) || (S.stage === 'deep' && !S.deep.done) || (S.stage === 'verify' && (!S.verify.status || A.U.redo)) || (S.stage === 'path' && !!A.U.pathTask); };
   const context = () => { const S = A.S, st = S.stage, c = S.support.cur;
-    if (st === 'home') return K.proven(S) ? ['「二分查找」已掌握，「二分答案」「离散化」已解锁。', ['mastery', 'pending']] : S.started ? [`「二分查找」进行到「${(D.STAGES.find(s=>s.id===S.resumeAt) || D.STAGES[S.reached]).name}」，可以从上次的位置继续。`, ['mastery', 'pending']]
+    if (st === 'home') return K.proven(S) ? ['「二分查找」已掌握，可以继续学习「二分答案」或「离散化」。', ['mastery', 'pending']] : S.started ? [`「二分查找」进行到「${(D.STAGES.find(s=>s.id===S.resumeAt) || D.STAGES[S.reached]).name}」，可以从上次的位置继续。`, ['mastery', 'pending']]
       : ['从猜数字开始，看看二分查找是怎么缩小范围的。', ['guess', 'what', 'mastery']];
     if (st === 'material') return ['阅读中有不理解的地方，可以随时提问。', ['guess', 'plus1', 'sorted', 'tpl', 'overflow']];
     if (st === 'rapid') return S.rapid.done ? ['基础练习已提交。', ['prelim']] : ['练习期间只解答与题意、规则有关的问题。', ['conf', 'skip']];

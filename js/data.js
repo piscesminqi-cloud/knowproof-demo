@@ -29,24 +29,23 @@
     { id: 'report', no: '09', name: '学习报告', inner: '学习报告 Learning Report' },
   ];
 
-  /* ---------- 知识地图（两层：章节 → 知识点） ----------
-   * status：sealed 已掌握 / pending 待检测 / live 当前开放 / open 未开始；lock 表示前置知识点尚未掌握 */
-  const N = (id, name, o) => Object.assign({ id, name, status: 'open' }, o || {});
+  /* 全部节点都可以直接学习。pre 用于推荐复习内容，进度从个人存档读取。 */
+  const N = (id, name, o) => ({ id, name, ...o });
   const TREE = [
     { id: 'm1', name: '基础算法', desc: '排序、二分、前缀和等最常用的基本技巧', nodes: [
-      N('qsort', '快速排序', { status: 'sealed', when: '10 月 28 日' }),
-      N('msort', '归并排序', { status: 'sealed', when: '11 月 6 日' }),
-      N('bsearch', '二分查找', { status: 'live' }),
-      N('bsans', '二分答案', { pre: ['bsearch'], lock: true }),
-      N('presum', '前缀和与差分', { status: 'pending', when: '11 月 9 日学习，尚未完成独立检测' }),
+      N('qsort', '快速排序'),
+      N('msort', '归并排序'),
+      N('bsearch', '二分查找'),
+      N('bsans', '二分答案', { pre: ['bsearch'] }),
+      N('presum', '前缀和与差分'),
       N('twoptr', '双指针'),
       N('bigint', '高精度运算'),
       N('bitop', '位运算'),
-      N('discrete', '离散化', { pre: ['bsearch'], lock: true }),
+      N('discrete', '离散化', { pre: ['bsearch'] }),
       N('merge', '区间合并'),
     ] },
     { id: 'm2', name: '数据结构', desc: '用合适的结构组织数据，让操作更快', nodes: [
-      N('stackq', '栈与队列', { status: 'sealed', when: '10 月 19 日' }),
+      N('stackq', '栈与队列'),
       N('linked', '链表'),
       N('mono', '单调栈与单调队列', { pre: ['stackq'] }),
       N('kmp', 'KMP 字符串匹配'),
@@ -58,31 +57,31 @@
     { id: 'm3', name: '搜索与图论', desc: '在状态空间和图上系统地寻找答案', nodes: [
       N('dfs', '深度优先搜索'),
       N('bfs', '广度优先搜索'),
-      N('graph', '树与图的遍历', { pre: ['dfs', 'bfs'], lock: true }),
-      N('topo', '拓扑排序', { pre: ['graph'], lock: true }),
-      N('dijkstra', '最短路', { pre: ['graph', 'heap'], lock: true }),
-      N('mst', '最小生成树', { pre: ['graph', 'dsu'], lock: true }),
-      N('bipart', '二分图', { pre: ['graph'], lock: true }),
+      N('graph', '树与图的遍历', { pre: ['dfs', 'bfs'] }),
+      N('topo', '拓扑排序', { pre: ['graph'] }),
+      N('dijkstra', '最短路', { pre: ['graph', 'heap'] }),
+      N('mst', '最小生成树', { pre: ['graph', 'dsu'] }),
+      N('bipart', '二分图', { pre: ['graph'] }),
     ] },
     { id: 'm4', name: '数学知识', desc: '数论、组合与博弈的基本工具', nodes: [
       N('prime', '质数与约数'),
       N('qpow', '快速幂'),
-      N('euler', '欧拉函数', { pre: ['prime'], lock: true }),
-      N('exgcd', '扩展欧几里得', { pre: ['prime'], lock: true }),
-      N('comb', '组合计数', { pre: ['qpow'], lock: true }),
+      N('euler', '欧拉函数', { pre: ['prime'] }),
+      N('exgcd', '扩展欧几里得', { pre: ['prime'] }),
+      N('comb', '组合计数', { pre: ['qpow'] }),
       N('game', '博弈论'),
     ] },
     { id: 'm5', name: '动态规划', desc: '把大问题拆成有重叠的子问题', nodes: [
       N('bag', '背包问题'),
-      N('lineardp', '线性 DP', { pre: ['bag'], lock: true }),
-      N('rangedp', '区间 DP', { pre: ['lineardp'], lock: true }),
-      N('bitdp', '状态压缩 DP', { pre: ['lineardp', 'bitop'], lock: true }),
-      N('treedp', '树形 DP', { pre: ['lineardp', 'graph'], lock: true }),
-      N('memo', '记忆化搜索', { pre: ['dfs'], lock: true }),
+      N('lineardp', '线性 DP', { pre: ['bag'] }),
+      N('rangedp', '区间 DP', { pre: ['lineardp'] }),
+      N('bitdp', '状态压缩 DP', { pre: ['lineardp', 'bitop'] }),
+      N('treedp', '树形 DP', { pre: ['lineardp', 'graph'] }),
+      N('memo', '记忆化搜索', { pre: ['dfs'] }),
     ] },
     { id: 'm6', name: '贪心', desc: '每一步做当前最优的选择，并证明它正确', nodes: [
       N('greedyrange', '区间问题', { pre: ['qsort'] }),
-      N('huffman', 'Huffman 树', { pre: ['heap'], lock: true }),
+      N('huffman', 'Huffman 树', { pre: ['heap'] }),
       N('ineq', '排序不等式'),
       N('formula', '推公式'),
     ] },

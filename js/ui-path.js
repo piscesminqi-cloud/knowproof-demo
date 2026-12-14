@@ -72,7 +72,7 @@
     return `<ol class="starline">${D.STARS.map((s) => { const st = starState(S, s.n);
       return `<li class="${st === 'pass' ? 'ok' : ''}${s.n === target ? ' target' : ''}">${A.pips(s.n)}<b>${s.name}</b><span>${s.desc}</span>
         <em>${st === 'pass' ? '已达成' : st ? '未通过' : s.n === target ? '当前目标' : '未开始'}</em>${s.exit ? `<i>${s.exit}</i>` : ''}</li>`; }).join('')}</ol>`; };
-  const rules = (adv) => `<details class="fold"><summary>路径是如何推荐的</summary><div class="fold-b"><p class="muted small">学习路径按以下固定规则推荐。AI 助教只负责说明理由，不能修改规则，也不能解锁知识点。</p>
+  const rules = (adv) => `<details class="fold"><summary>路径是如何推荐的</summary><div class="fold-b"><p class="muted small">学习路径按以下固定规则推荐。AI 助教只负责说明理由，不能修改评估结果。</p>
     <table class="tbl"><thead><tr><th>条件</th><th>推荐</th><th>路径</th></tr></thead><tbody>${K.PATH_RULES.map((r, i) => `<tr class="${i === adv.rule ? 'hit' : ''}"><td>${r.when}</td><td>${r.then}</td><td><span class="tag ${i === adv.rule ? 'blue' : ''}">${LANE_NAME[r.lane]}</span>${i === adv.rule ? ' <b class="small">当前</b>' : ''}</td></tr>`).join('')}</tbody></table></div></details>`;
   const alternatives = adv => adv.options.slice(1).filter(o => o.id !== 'report');
   A.drawers.paths = () => {
@@ -97,7 +97,7 @@
     if (A.U.pathTask) return { html: starTask(A.U.pathTask) };
     const adv = K.pathAdvice(S), main = adv.options[0], mastered = main.id === 'next';
     const reason = adv.rule === 2 ? '独立检测的 4 道题都通过了。换个条件再做一道，看看能否把二分查找用到新问题里。'
-      : adv.rule === 4 ? '五项能力均已验证。回到知识地图可查看新解锁的「二分答案」和「离散化」。'
+      : adv.rule === 4 ? '五项能力均已验证。回到知识地图可继续学习「二分答案」和「离散化」。'
       : adv.why;
     return { html: `${A.head('path', '学习路径')}
       <section class="card rec lane-${adv.rec}">

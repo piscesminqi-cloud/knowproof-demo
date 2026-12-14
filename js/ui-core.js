@@ -2,7 +2,7 @@
 (function () {
   const D = window.KP_DATA, K = window.KP, L = window.KP_LESSON;
   const KEY = 'kp_demo_v3';
-  const A = window.A = { D, K, L, views: {}, acts: {}, drawers: {}, onPick: {}, S: null, U: null };
+  const A = window.A = { D, K, L, views: {}, topics: {}, acts: {}, drawers: {}, onPick: {}, S: null, U: null };
 
   A.freshU = () => ({ drawer: null, focusEv: null, nodeId: null, toast: null, code: {}, src: {}, pick: {}, text: {}, ins: {}, folds: {}, wrong: {},
     viz: { x: 3, mode: 'first', plus: true, step: 0 }, guess: null, counter: { q: '1, 5, 9', x: '1', tries: [], why: null, err: null },
@@ -114,6 +114,8 @@
   A.toast = (msg) => { A.U.toast = msg; clearTimeout(A._tt); A._tt = setTimeout(() => { A.U.toast = null; A.render(); }, 3600); };
   A.go = (stage) => {
     const S = A.S, U = A.U;
+    U.topicId = null;
+    if (stage !== 'home') delete S.lastTopic;
     if (stage === 'home' && S.stage !== 'home') S.resumeAt = S.stage;
     const last = S.stage === 'home' ? S.resumeAt : S.stage;
     if (stage !== 'home' && stage !== last) {

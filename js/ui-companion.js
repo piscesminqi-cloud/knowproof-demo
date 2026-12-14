@@ -144,7 +144,7 @@
         next = 'chat';
       }
     } else if (!A.tour && !A.U.drawer) {
-      if (A.S.stage === 'home') {
+      if (A.S.stage === 'home' && !A.activeTopic()) {
         const home = document.querySelector('.tutor-art');
         if (actor.parentNode !== home) home.replaceChildren(actor);
         next = 'home';

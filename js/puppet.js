@@ -14,8 +14,9 @@
     const turn = chat && A.currentChatTurn();
     const reply = turn && (turn.reply || turn.local);
     const guess = U.guess?.log.at(-1);
+    const answer = A.topicProgress()?.history.at(-1);
     const before = previous;
-    previous = { session:S, count:S.evidence.length, guess, turn, answered:!!reply };
+    previous = { session:S, topicId:U.topicId, count:S.evidence.length, guess, answer, turn, answered:!!reply };
     if (turn?.pending) {
       puppet.setMode('thinking');
     } else if (reply && (turn !== before?.turn || !before.answered)) {
@@ -24,7 +25,10 @@
       puppet.setMode('idle');
     }
     if (A.tour || U.drawer || before?.session !== S || A.quiet()) return;
-    if (S.stage === 'material' && guess && before.guess !== guess) {
+    if (A.activeTopic()) {
+      if (answer && before.answer !== answer && before.topicId === U.topicId)
+        puppet.react(answer.ok ? 'happy' : 'encourage');
+    } else if (S.stage === 'material' && guess && before.guess !== guess) {
       puppet.react(U.guess.done ? 'happy' : 'encourage');
     } else if (S.evidence.length > before.count) {
       const results = S.evidence.slice(before.count);

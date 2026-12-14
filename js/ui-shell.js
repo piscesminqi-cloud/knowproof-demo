@@ -3,12 +3,13 @@
   const A = window.A, D = A.D, K = A.K, esc = A.esc;
   const app = document.getElementById('app');
 
-  const top = () => { const S = A.S, p = A.who(), home = S.stage === 'home';
+  const top = () => { const S = A.S, p = A.who(), topic = A.activeTopic(), home = !topic && S.stage === 'home';
+    const count = topic ? A.topicProgress().history.length : S.evidence.length + (home ? A.topicRecordCount() : 0);
     return `<header class="top"><button class="brand" data-act="home" aria-label="返回知识地图">${A.logo()}<span class="brand-name">知证</span><span class="brand-en">KnowProof</span></button>
-      ${home ? '' : `<nav class="crumb" aria-label="当前位置"><button data-act="home">知识地图</button><i>›</i><span>基础算法</span><i>›</i><b>二分查找</b></nav>`}
+      ${home ? '' : `<nav class="crumb" aria-label="当前位置"><button data-act="home">知识地图</button><i>›</i><span>${topic?.chapter.name || '基础算法'}</span><i>›</i><b>${topic?.name || '二分查找'}</b></nav>`}
       <div class="top-actions">
         ${p ? `<span class="who">演示中 · ${p.name}</span>` : ''}
-        <button class="tbtn records" data-act="drawer" data-v="ev">作答记录${S.evidence.length ? `<span class="n">${S.evidence.length}</span>` : ''}</button>
+        <button class="tbtn records" data-act="drawer" data-v="ev">作答记录${count ? `<span class="n">${count}</span>` : ''}</button>
         ${A.fab()}
         <button class="tbtn demo" data-act="drawer" data-v="demo">演示台</button>
         ${home ? `<button class="tbtn watch" data-act="tourStart">${A.icon('play',15)}自动演示</button>` : ''}
@@ -38,18 +39,24 @@
   }
   window.addEventListener('resize', centerCurrentStep);
 
-  A.render = () => { const S = A.S, home = S.stage === 'home'; const v = A.views[S.stage](); const view = typeof v === 'string' ? { html: v } : v;
+  A.render = () => { const S = A.S, topic = A.activeTopic(), home = !topic && S.stage === 'home';
+    A.syncTopicAddress();
+    const v = topic ? A.views.topic() : A.views[S.stage](); const view = typeof v === 'string' ? { html: v } : v;
     const ae = document.activeElement; let fk = null;
     if (ae && ae.dataset) { const k = ['src', 'text', 'in'].find((x) => ae.dataset[x]); if (k) fk = { sel: `[data-${k}="${ae.dataset[k]}"]`, s: ae.selectionStart, e: ae.selectionEnd }; }
     const db = document.getElementById('drawer-b'); const keep = db && A._drawer === A.U.drawer ? db.scrollTop : 0;
     const gb = A.tour ? '' : A.guide();
-    const page = `<div class="wrap${home ? ' home' : ''}${gb ? ' g' : ''}">${home ? '' : rail()}<main class="main" id="main" tabindex="-1">${view.html}</main></div>`;
+    const page = `<div class="wrap${home ? ' home' : ''}${gb ? ' g' : ''}">${home ? '' : topic ? A.topicRail() : rail()}<main class="main" id="main" tabindex="-1">${view.html}</main></div>`;
     const toast = A.U.toast ? `<div class="toast" role="status">${esc(A.U.toast)}</div>` : '';
     app.innerHTML = A.tour ? `${A.tourBar()}<div class="tour-screen" inert>${page}</div>`
       : `<div class="workspace"${A.U.drawer ? ' inert' : ''}>${top()}${gb}${page}</div>${drawer()}${toast}`;
     centerCurrentStep();
     A.companion?.sync();
-    app.querySelectorAll('.main details.fold').forEach((d, i) => { d.dataset.fold = S.stage + i; d.open = !!A.U.folds[S.stage + i]; });
+    app.querySelectorAll('.main details.fold').forEach((d, i) => {
+      const key = d.dataset.chapter || (topic?.id || S.stage) + i;
+      d.dataset.fold = key;
+      d.open = !!A.U.folds[key];
+    });
     if (fk) { const el = app.querySelector(fk.sel); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(fk.s, fk.e); } catch (e) { /* 部分输入框不支持选区 */ } } }
     const nb = document.getElementById('drawer-b'); if (nb) { if (A.U.drawer === 'chat') nb.scrollTop = A.chatHasTurns() ? nb.scrollHeight : 0; else if (A.U.drawer === 'ev' && A.U.focusEv && A._drawer !== 'ev') { const t = nb.querySelector('.evi.focus'); if (t) t.scrollIntoView({ block: 'center' }); } else nb.scrollTop = keep; }
     if (A.U.drawer && A.U.drawer !== A._drawer) {
@@ -77,7 +84,14 @@
   };
 
   /* ---------- 通用操作 ---------- */
-  A.acts.home = () => A.go('home');
+  A.acts.home = () => {
+    const topic = A.activeTopic();
+    A.go('home');
+    if (topic) {
+      A.U.folds[topic.chapter.id] = true;
+      A._focus = `.node[data-id="${topic.id}"]`;
+    }
+  };
   A.acts.goto = (d) => { if (!reachable(d.to)) return;
     if (d.to === 'path' && A.S.stage === 'path') return A.acts.pquit();
     if (d.to === 'report' && A.S.stage === 'path') return A.acts.pact({ id: 'report' });
@@ -89,10 +103,17 @@
 
   /* ---------- 作答记录抽屉 ---------- */
   const STAGE_NAME = { rapid: '基础练习', deep: '进阶练习', support: '针对辅导', verify: '独立检测', star4: '四星任务', star5: '五星挑战' };
-  A.drawers.ev = () => { const S = A.S;
-    return { title: '作答记录', sub: `共 ${S.evidence.length} 条`, body: S.evidence.length ? `<p class="faint small">每一条评估结论都对应这里的一条或多条记录。</p><ul class="evlist">${S.evidence.map((e) => `<li class="evi${A.U.focusEv === e.id ? ' focus' : ''}"><div class="evi-h"><span class="evchip" style="margin:0">${e.id}</span><b>${e.title}</b><span class="sp"></span>${A.mark(e.ok)}</div>
+  A.drawers.ev = () => {
+    if (A.activeTopic()) return A.topicRecords();
+    const S = A.S;
+    const extra = S.stage === 'home' ? A.topicRecordCount() : 0;
+    const binary = S.evidence.length ? `<p class="faint small">每一条评估结论都对应这里的一条或多条记录。</p><ul class="evlist">${S.evidence.map((e) => `<li class="evi${A.U.focusEv === e.id ? ' focus' : ''}"><div class="evi-h"><span class="evchip" style="margin:0">${e.id}</span><b>${e.title}</b><span class="sp"></span>${A.mark(e.ok)}</div>
       <p>${esc(e.note)}</p><div class="evi-m"><span class="tag">${STAGE_NAME[e.stage]}</span>${e.dims.map((x) => `<span class="tag blue">${K.DIM_NAME[x]}</span>`).join('')}${e.conf ? `<span class="tag">把握程度：${A.CONF[e.conf]}</span>` : ''}${e.scaffold ? '<span class="tag gold">有提示，不计入掌握</span>' : ''}${e.misc ? `<span class="tag red">${D.MISC[e.misc].name}</span>` : ''}<span class="sp"></span><span class="faint">${A.fmtTime(e.t)}</span></div></li>`).join('')}</ul>`
-      : '<p class="empty">还没有作答记录。完成练习后，每一次作答都会记录在这里。</p>' }; };
+      : '';
+    const group = binary ? `<details class="fold"><summary>二分查找 · ${S.evidence.length} 条</summary><div class="fold-b">${binary}</div></details>` : '';
+    return { title:'作答记录', sub:`共 ${S.evidence.length + extra} 条`,
+      body:extra ? A.topicOverview() + group : binary || '<p class="empty">还没有作答记录。完成练习后，每一次作答都会记录在这里。</p>' };
+  };
 
   /* ---------- 事件 ---------- */
   document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = A.acts[el.dataset.act]; if (!f) return;
@@ -110,5 +131,5 @@
     else if (e.key === 'Tab' && t.dataset && t.dataset.src && !t.readOnly) { e.preventDefault(); const s = t.selectionStart; t.setRangeText('    ', s, t.selectionEnd, 'end'); A.edInput(t); A.queueSave(); }
     else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && t.dataset && t.dataset.enter) { e.preventDefault(); if (A.acts[t.dataset.enter]({ v: 'go' }, t) !== false) { A.save(); A.render(); } } });
 
-  A.S = A.load(); A.U = A.restoreU(); A.render();
+  A.S = A.load(); A.U = A.restoreU(); A.readTopicAddress(); A.render();
 })();

@@ -108,12 +108,21 @@
   A.mcq = (key, options, o) => { o = o || {}; const cur = o.value !== undefined ? o.value : A.U.pick[key];
     return `<div class="opts" role="radiogroup">${options.map((op) => `<button class="opt${cur === op[0] ? ' on' : ''}" role="radio" aria-checked="${cur === op[0]}" data-act="pick" data-key="${key}" data-v="${op[0]}"${o.disabled ? ' disabled' : ''}><span class="k">${op[0]}</span><span>${o.html ? op[1] : esc(op[1])}</span></button>`).join('')}</div>`; };
 
+  A.courseTitle = title => {
+    if (A.tour) return `<h1>${title}</h1>`;
+    const back = A.U.lessonTrail?.length ? '返回上一课' : A.U.atlas?.view === 'list' ? '返回目录' : '返回地图';
+    return `<div class="course-title"><button class="course-back" data-act="courseBack">${A.icon('back',17)}${back}</button><h1>${title}</h1></div>`;
+  };
   A.head = (id, title, sub) =>
-    `<div class="page-h"><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
+    `<div class="page-h">${A.courseTitle(title)}${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
   A.qhead = (i, n, type, dims) => `<div class="qhead"><span class="qno">第 ${i} 题<small> / 共 ${n} 题</small></span><span class="tag blue">${type}</span>${dims ? `<span class="tag">${dims.map((x) => K.DIM_NAME[x]).join('、')}</span>` : ''}<span class="sp"></span><span class="qdots">${Array.from({ length: n }, (_, j) => `<i class="${j + 1 < i ? 'd' : j + 1 === i ? 'c' : ''}"></i>`).join('')}</span></div>`;
   A.toast = (msg) => { A.U.toast = msg; clearTimeout(A._tt); A._tt = setTimeout(() => { A.U.toast = null; A.render(); }, 3600); };
   A.go = (stage) => {
     const S = A.S, U = A.U;
+    if (stage === 'home') {
+      if (U.topicId || S.stage !== 'home') A.restoreMap(U.topicId || 'bsearch');
+      U.lessonTrail = [];
+    }
     U.topicId = null;
     if (stage !== 'home') delete S.lastTopic;
     if (stage === 'home' && S.stage !== 'home') S.resumeAt = S.stage;

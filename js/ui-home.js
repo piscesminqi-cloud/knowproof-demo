@@ -1,7 +1,6 @@
 /* 知证 KnowProof · 01 知识地图 */
 (function () {
   const A = window.A, D = A.D, K = A.K;
-  const TOTAL = D.TREE.reduce((s,m) => s + m.nodes.length, 0);
   const WORD = { sealed:'已完成', pending:'待检测', live:'学习中', review:'待复习', open:'未开始' };
   A.nodeStatus = n => {
     if (n.id !== 'bsearch') return A.topicStatus(n.id);
@@ -62,14 +61,7 @@
         <button class="tutor-art" data-act="chat" data-from="home" title="问小证" aria-label="和算法助教小证聊聊">
           <img src="assets/xiaozheng.png" width="1254" height="1254" alt="拿着课本的蓝鲸助教小证" fetchpriority="high">
         </button></section>
-      <div class="map-h"><h2>知识地图</h2><span class="map-note">${D.TREE.length} 章 · 全部可学</span>
-        <span class="map-stats">已完成 ${c.sealed} / ${TOTAL}</span></div>
-      <div class="chapters">${D.TREE.map(chapter).join('')}</div>
-      <details class="fold map-guide"><summary>地图图例与助教使用说明</summary><div class="fold-b">
-        <p class="muted">短课的三道题全部答对会标为已完成。二分查找按独立检测和四星任务记录掌握情况。</p>
-        <div class="legend">${Object.entries(WORD).map(([k,v])=>`<span><i class="dot ${k}"></i>${v}</span>`).join('')}</div>
-        <section class="xzmodes"><ol>${Object.keys(A.MODES).map(k => `<li><b>${A.MODES[k][0]}</b><p>${A.MODES[k][2]}</p></li>`).join('')}</ol></section>
-      </div></details>` };
+      ${A.atlas(D.TREE.map(chapter).join(''), c.sealed)}` };
   };
 
   A.acts.node = (d) => {

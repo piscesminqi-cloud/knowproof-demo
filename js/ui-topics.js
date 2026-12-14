@@ -39,14 +39,28 @@
     A.S.courses[id] ||= { page:0, index:0, answers:[], history:[] };
     A._top = true;
   }
-  A.acts.topicOpen = d => open(d.id);
+  // 跨课复习时保留来路。返回只切换到之前的课，不回滚作答或重复评分。
+  A.acts.topicOpen = ({id}) => {
+    if (A.U.topicId && A.U.topicId !== id && byId.has(id)) {
+      (A.U.lessonTrail ||= []).push(A.U.topicId);
+    }
+    return open(id);
+  };
+  A.acts.courseBack = () => {
+    const previous = A.U.lessonTrail?.pop();
+    if (!previous) return A.acts.home();
+    const trail = A.U.lessonTrail;
+    open(previous);
+    A.U.lessonTrail = trail;
+  };
 
   // 课程地址可以收藏或直接分享，URL 不含作答。演示学生不覆盖个人链接。
   A.syncTopicAddress = () => {
     if (!window.history || A.tour || A.S.persona !== 'me') return;
     const hash = window.location.hash;
     const target = A.activeTopic() ? '#topic/' + A.U.topicId : '';
-    if (target === hash || (!target && !hash.startsWith('#topic/'))) return;
+    const leavingMap = hash === '#map' && A.S.stage !== 'home';
+    if (target === hash || (!target && !hash.startsWith('#topic/') && !leavingMap)) return;
     const url = target || (window.location.pathname + window.location.search);
     try {
       if (target) window.history.pushState(null, '', url);
@@ -56,8 +70,16 @@
   A.readTopicAddress = () => {
     if (A.tour || A.S.persona !== 'me') return;
     const id = window.location?.hash?.match(/^#topic\/([a-z0-9]+)$/)?.[1];
-    if (entry(id)) open(id);
+    if (entry(id)) {
+      A.U.lessonTrail = [];
+      open(id);
+    }
     else if (A.activeTopic()) A.go('home');
+    else if (window.location?.hash === '#map') {
+      if (A.S.stage !== 'home') A.go('home');
+      Object.assign(A.U.atlas ||= {}, {view:'map',chapter:'',selected:'',expanded:false});
+      A._focus = '#map';
+    }
   };
   window.addEventListener('hashchange', () => {
     if (A.tour || A.S.persona !== 'me') return;
@@ -86,20 +108,38 @@
     }
     A._focus = '.topic-feedback';
   };
+  // 重练时只在本轮错题之间翻页。查看作答时可以逐题翻回，不更改原答案。
+  const order = p => p.round || A.topics[A.U.topicId].quiz.map((_,i) => i);
+  A.acts.topicPrev = () => {
+    const p = A.topicProgress();
+    if (!p || p.page !== 1) return false;
+    const ids = order(p), pos = ids.indexOf(p.index);
+    if (pos <= 0) return false;
+    p.index = ids[pos-1];
+    A._top = true;
+  };
   A.acts.topicNext = () => {
     const p = A.topicProgress();
     if (!p || p.page !== 1 || p.answers[p.index] == null) return false;
-    const next = A.topics[A.U.topicId].quiz.findIndex((q, i) => p.answers[i] == null);
-    if (next < 0) return goPage(2);
+    const ids = order(p), next = ids[ids.indexOf(p.index)+1];
+    if (next == null) return goPage(2);
     p.index = next;
     A._top = true;
+  };
+  A.acts.topicReview = () => {
+    const p = A.topicProgress();
+    if (!p?.result || !complete(p,A.topics[A.U.topicId])) return false;
+    delete p.round;
+    p.index = 0;
+    goPage(1);
   };
   A.acts.topicRetry = ({ mode }) => {
     const p = A.topicProgress(), lesson = A.topics[A.U.topicId];
     if (!p?.result) return false;
     p.answers = lesson.quiz.map((q, i) => mode === 'wrong' && p.result[i] === q[2] ? q[2] : null);
-    p.index = p.answers.indexOf(null);
-    if (p.index < 0) { p.answers = []; p.index = 0; }
+    p.round = lesson.quiz.map((_,i)=>i).filter(i=>p.answers[i]==null);
+    if (!p.round.length) { delete p.round; p.answers = []; }
+    p.index = order(p)[0];
     goPage(1);
   };
 
@@ -154,14 +194,16 @@
   function practice(lesson, p) {
     const i = p.index, [q, choices, key, explanation] = lesson.quiz[i];
     const pick = p.answers[i], answered = pick != null, ok = pick === key;
+    const ids = order(p), pos = ids.indexOf(i);
+    const prev = pos>0 ? button('topicPrev', A.icon('back',16)+'上一题','','ghost') : '';
+    const next = pos === ids.length-1 ? '查看学习报告' : '下一题';
     return `<section class="card topic-practice">
       ${A.qhead(i+1,lesson.quiz.length,'随堂练习')}
       <h2>${esc(q)}</h2>
       <div class="opts">${choices.map((s,j) => `<button class="opt ${answered ? j===key?'correct':j===pick?'mistake':'' : ''}" data-act="topicAnswer" data-v="${j}" ${answered?'disabled':''}>
         <span class="k">${letter(j)}</span><span>${esc(s)}${j === pick ? '（你的选择）' : ''}</span></button>`).join('')}</div>
-      ${answered ? `<div class="topic-feedback" role="status"><b>${ok ? '答对了' : '正确答案是 ' + letter(key)}</b>${esc(explanation)}</div>
-        <div class="actions">${button('topicNext',complete(p,lesson) ? '查看学习报告' : '下一题') }${pageBtn(0,'回看讲解','plain')}</div>`
-          : `<div class="actions">${pageBtn(0,'回看讲解','plain')}</div>`}
+      ${answered ? `<div class="topic-feedback" role="status"><b>${ok ? '答对了' : '正确答案是 ' + letter(key)}</b>${esc(explanation)}</div>` : ''}
+      <div class="actions">${prev}${pageBtn(0,'返回讲解','plain')}${answered ? button('topicNext',next) : ''}</div>
     </section>`;
   }
   function review(lesson, p, n) {
@@ -175,7 +217,8 @@
         ${retrying ? pageBtn(1,'继续练习') : count < total ? button('topicRetry','重练错题','data-mode="wrong"')
           : next ? lessonBtn(next.id, '下一节 · ' + next.name) : button('home','返回知识地图')}
         ${!retrying ? button('topicRetry','全部重练','','ghost') : ''}
-        ${pageBtn(0,'回看讲解','plain')}
+        ${!retrying ? button('topicReview','回看作答','','plain') : ''}
+        ${pageBtn(0,'返回讲解','plain')}
       </div>
       <ol>${lesson.quiz.map(([q, opts, key, why],i) => `<li>
         <h3>${A.mark(key === p.result[i] ? 1 : 0)}${i+1}. ${esc(q)}</h3>
@@ -187,7 +230,7 @@
   A.views.topic = () => {
     const n = A.activeTopic(), lesson = A.topics[n.id], p = progress(n.id);
     const view = p.page === 0 ? reading(n,lesson,p) : p.page === 1 ? practice(lesson,p) : review(lesson,p,n);
-    return `<div class="topic-head"><h1>${n.name}</h1>${button('home', '知识地图', '', 'plain')}</div>${view}`;
+    return A.courseTitle(n.name) + view;
   };
   const recorded = () => catalog.filter(n => progress(n.id)?.history.length);
   A.topicRecordCount = () => recorded().reduce((total,n) => total + progress(n.id).history.length, 0);

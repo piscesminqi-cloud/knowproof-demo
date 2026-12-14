@@ -153,9 +153,9 @@
 </dialog>
 <script>
   const steps = [
-    ['01-home', '知识地图', '点一次「开始学习」就能进入课程',
-      '点「开始学习」后，课程详情里还有一个同名按钮。',
-      '首页直接进入讲解，学过的同学也可以选「直接练习」。'],
+    ['01-home', '知识地图', '从地图选一课，学完回到原来的位置',
+      '只有二分查找可以学习，其他知识点只能查看示例状态。',
+      '六座岛通往 41 门课。点岛选课或直接搜索，返回后高亮刚学过的站点。'],
     ['02-lesson', '互动讲解', '在同一屏猜数字、看结论、进下一节',
       '八节目录横排，标题显示不全，还要向下滚动才能翻页。',
       '需要时再展开目录。猜完数字就能看到结论和「下一节」。'],
@@ -206,7 +206,7 @@
       shot.setAttribute('aria-label', '放大查看' + label);
       const img = shot.querySelector('img');
       img.alt = label + '。' + captions[j];
-      img.src = '体验记录/' + file + (j ? '-after.jpg' : '-before.jpg');
+      img.src = '体验记录/' + (j && file === '01-home' ? '13-atlas.jpg' : file + (j ? '-after.jpg' : '-before.jpg'));
       shot.parentElement.querySelector('p').textContent = captions[j];
     });
     if (dialog.open) preview(version);

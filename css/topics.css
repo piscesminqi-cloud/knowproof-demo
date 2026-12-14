@@ -1,7 +1,16 @@
 /* 短课沿用原课程的步骤栏、字号、主色和留白。 */
-.topic-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.topic-head h1, .topic-read, .topic-practice, .topic-report { overflow-wrap:anywhere; }
-.topic-head .btn { display:none; }
+.course-title { display:flex; align-items:center; gap:16px; min-width:0; }
+.course-title h1, .topic-read, .topic-practice, .topic-report { overflow-wrap:anywhere; }
+.page-h .course-title h1 { margin:0; }
+.course-back {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:none;
+  min-height:38px; padding:5px 12px; border:1px solid #d9c9dc; border-radius:8px;
+  color:var(--brand-ink); font-size:15px; font-weight:600; line-height:1.4;
+}
+.course-back:hover { background:var(--brand-soft); border-color:var(--brand); }
+.topic-practice .actions { gap:10px; }
+.topic-practice .actions [data-act="topicNext"] { margin-left:auto; }
+@media print { .course-back { display:none; } }
 .topic-read { font-size:16px; line-height:1.8; }
 .topic-intro { text-wrap:pretty; color:var(--ink2); font-size:17px; }
 .topic-example { margin:18px 0; padding-top:16px; border-top:1px solid var(--line); }
@@ -41,11 +50,13 @@
 .phi-numbers .coprime { background:var(--brand); font-weight:700; color:white; }
 .phi-lab p { font-size:15px; color:var(--ink2); }
 .node.review .st { color:var(--warn); }
-.dot.review { background:var(--gold); border-color:var(--gold); }
 .node .st { flex:none; }
 @media(max-width:820px) {
-  .topic-head h1 { font-size:24px; }
-  .topic-head .btn { display:inline-flex; padding-right:0; font-size:14px; flex:none; }
+  .course-title { gap:11px; }
+  .course-title h1 { font-size:23px; line-height:1.4; }
+  .course-back { min-height:40px; font-size:14px; padding-inline:9px; gap:4px; }
+  .topic-practice .actions { gap:6px; }
+  .topic-practice .actions .btn { padding-inline:10px; }
   .topic-rail button { padding:6px 5px; font-size:14px; }
   .topic-rail .no { display:none; }
   .topic-intro { font-size:16px; }
@@ -56,9 +67,13 @@
   .node { overflow-wrap:anywhere; }
 }
 @media(max-width:600px) {
-  .home .map-stats { display:block; }
-  .home .map-note { display:none; }
+  .lesson-h .course-title { flex:1 1 100%; }
   .home .chaprow > .fold-b { padding-left:0; }
   .node { min-width:0; padding-inline:8px; }
   .node .st { font-size:12px; }
+}
+@media (max-width:390px) {
+  .topic-practice .actions .btn { font-size:14px; padding-inline:7px; gap:4px; }
+  .topic-practice .actions .btn.ghost svg { display:none; }
+  .course-title h1 { font-size:21px; }
 }

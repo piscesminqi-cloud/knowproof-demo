@@ -44,7 +44,7 @@
     const practiceBtn = (cls, title) => `<button class="btn ${cls}" data-act="start" data-to="${A.S.rapid.done ? 'state' : 'rapid'}">${title}${A.icon('arrow', 16)}</button>`;
     const menu = TOC.map((t, i) => `<button data-act="sec" data-i="${i}"${i === k ? ' aria-current="step"' : ''}><span>${String(i + 1).padStart(2, '0')}</span>${t}</button>`).join('');
     return { html: `<div class="page-h lesson-h">
-        <h1>二分查找</h1>
+        ${A.courseTitle('二分查找')}
         <button class="lesson-toggle" data-act="lessonMenu" aria-controls="lesson-toc" aria-expanded="${!!A.U.lessonMenu}">讲解目录<span>第 ${k + 1} / ${n} 节</span></button>
         ${k < n - 1 ? practiceBtn('plain sm', practice === '开始基础练习' ? '直接练习' : practice) : ''}
         <nav id="lesson-toc" aria-label="讲解目录"${A.U.lessonMenu ? '' : ' hidden'}>${menu}</nav>

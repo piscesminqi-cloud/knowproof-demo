@@ -52,6 +52,7 @@
       : `<div class="workspace"${A.U.drawer ? ' inert' : ''}>${top()}${gb}${page}</div>${drawer()}${toast}`;
     centerCurrentStep();
     A.companion?.sync();
+    A.mountAtlas();
     app.querySelectorAll('.main details.fold').forEach((d, i) => {
       const key = d.dataset.chapter || (topic?.id || S.stage) + i;
       d.dataset.fold = key;
@@ -75,7 +76,13 @@
     A._drawer = A.U.drawer; document.body.classList.toggle('lock', !!A.U.drawer);
     if (A._top) { window.scrollTo({ top:0, behavior:'instant' }); A._top = false;
       if (!A.tour && !A.U.drawer) app.querySelector('main')?.focus({ preventScroll:true }); }
-    if (A._focus) { const t = app.querySelector(A._focus); if (t) t.scrollIntoView({ block: 'center' }); A._focus = null; }
+    if (A._focus) { const t = app.querySelector(A._focus); if (t) {
+      if (t.id === 'map') {
+        const pin = t.querySelector('.atlas-course.is-active');
+        (pin || t).focus({ preventScroll:true });
+        t.scrollIntoView({block:'start',behavior:'instant'});
+      } else t.scrollIntoView({ block: 'center' });
+    } A._focus = null; }
     if (A._focusChat) {
       if (A.U.drawer === 'chat') app.querySelector('[data-in="chat"]')?.focus({ preventScroll:true });
       A._focusChat = false;
@@ -84,14 +91,7 @@
   };
 
   /* ---------- 通用操作 ---------- */
-  A.acts.home = () => {
-    const topic = A.activeTopic();
-    A.go('home');
-    if (topic) {
-      A.U.folds[topic.chapter.id] = true;
-      A._focus = `.node[data-id="${topic.id}"]`;
-    }
-  };
+  A.acts.home = () => A.go('home');
   A.acts.goto = (d) => { if (!reachable(d.to)) return;
     if (d.to === 'path' && A.S.stage === 'path') return A.acts.pquit();
     if (d.to === 'report' && A.S.stage === 'path') return A.acts.pact({ id: 'report' });

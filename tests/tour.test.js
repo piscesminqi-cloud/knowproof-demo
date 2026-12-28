@@ -50,7 +50,7 @@ test('自动演示复用真实评估和分级辅导，75 秒结束并停留在�
   assert.equal(A.S.verify.status, 'pass');
   assert.equal(A.K.pathAdvice(A.S).rec, 'remed');
   assert.equal(A.K.diagnose(A.S).label.key, 'tlow');
-  assert.equal(A.S.evidence.length, 13);
+  assert.equal(A.S.evidence.length, 14);
   assert.equal(A.S.log.filter(entry => entry.kind === 'proactive').length, 2);
   assert.match(app.innerHTML, /重播/);
   assert.equal(queue.size, 0);

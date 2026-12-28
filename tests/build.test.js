@@ -10,11 +10,13 @@ const pages = ['index.html', '小证动作演示.html', '新旧版对比.html'];
 const expected = new Set([...pages, 'assets/atlas.webp', 'assets/atlas-portrait.webp']);
 for (const page of pages) {
   const html = fs.readFileSync(join(root, page), 'utf8');
-  for (const [, ref] of html.matchAll(/(?:src|href)="([^"#?]+)/g)) expected.add(ref);
+  for (const [, ref] of html.matchAll(/(?:src|href)="([^"#?]+)/g)) {
+    if (!/^https?:\/\//i.test(ref) && !/['+]/.test(ref)) expected.add(ref);
+  }
 }
-for (const step of ['01-home', '02-lesson', '03-rapid', '04-result', '05-path', '06-loop', '07-report']) {
-  expected.add('体验记录/' + step + '-before.jpg');
-  expected.add('体验记录/' + (step === '01-home' ? '13-atlas.jpg' : step + '-after.jpg'));
+for (const step of ['01', '02', '03', '04', '05', '06', '07', '08']) {
+  expected.add(`体验记录/compare-${step}-old.jpg`);
+  expected.add(`体验记录/compare-${step}-new.jpg`);
 }
 
 function fixture(t) {

@@ -29,24 +29,24 @@
     { id: 'report', no: '09', name: '学习报告', inner: '学习报告 Learning Report' },
   ];
 
-  /* 全部节点都可以直接学习。pre 用于推荐复习内容，进度从个人存档读取。 */
+  /* 全部节点都可以直接学习。六章及章内顺序严格对标 AcWing 算法基础课，pre 用于推荐复习内容。 */
   const N = (id, name, o) => ({ id, name, ...o });
   const TREE = [
-    { id: 'm1', name: '基础算法', desc: '排序、二分、前缀和等最常用的基本技巧', nodes: [
+    { id: 'm1', name: '基础算法', desc: '排序、二分、高精度、前缀和等最常用的基本技巧', nodes: [
       N('qsort', '快速排序'),
       N('msort', '归并排序'),
       N('bsearch', '二分查找'),
       N('bsans', '二分答案', { pre: ['bsearch'] }),
+      N('bigint', '高精度运算'),
       N('presum', '前缀和与差分'),
       N('twoptr', '双指针'),
-      N('bigint', '高精度运算'),
       N('bitop', '位运算'),
-      N('discrete', '离散化', { pre: ['bsearch'] }),
-      N('merge', '区间合并'),
+      N('discrete', '离散化', { pre: ['qsort', 'bsearch'] }),
+      N('merge', '区间合并', { pre: ['qsort'] }),
     ] },
     { id: 'm2', name: '数据结构', desc: '用合适的结构组织数据，让操作更快', nodes: [
-      N('stackq', '栈与队列'),
       N('linked', '链表'),
+      N('stackq', '栈与队列'),
       N('mono', '单调栈与单调队列', { pre: ['stackq'] }),
       N('kmp', 'KMP 字符串匹配'),
       N('trie', 'Trie 字典树'),
@@ -65,24 +65,24 @@
     ] },
     { id: 'm4', name: '数学知识', desc: '数论、组合与博弈的基本工具', nodes: [
       N('prime', '质数与约数'),
-      N('qpow', '快速幂'),
       N('euler', '欧拉函数', { pre: ['prime'] }),
+      N('qpow', '快速幂'),
       N('exgcd', '扩展欧几里得', { pre: ['prime'] }),
       N('comb', '组合计数', { pre: ['qpow'] }),
       N('game', '博弈论'),
     ] },
     { id: 'm5', name: '动态规划', desc: '把大问题拆成有重叠的子问题', nodes: [
       N('bag', '背包问题'),
-      N('lineardp', '线性 DP', { pre: ['bag'] }),
+      N('lineardp', '线性 DP'),
       N('rangedp', '区间 DP', { pre: ['lineardp'] }),
       N('bitdp', '状态压缩 DP', { pre: ['lineardp', 'bitop'] }),
       N('treedp', '树形 DP', { pre: ['lineardp', 'graph'] }),
-      N('memo', '记忆化搜索', { pre: ['dfs'] }),
+      N('memo', '记忆化搜索', { pre: ['dfs', 'lineardp'] }),
     ] },
     { id: 'm6', name: '贪心', desc: '每一步做当前最优的选择，并证明它正确', nodes: [
       N('greedyrange', '区间问题', { pre: ['qsort'] }),
       N('huffman', 'Huffman 树', { pre: ['heap'] }),
-      N('ineq', '排序不等式'),
+      N('ineq', '排序不等式', { pre: ['qsort'] }),
       N('formula', '推公式'),
     ] },
   ];
@@ -91,7 +91,15 @@
   const NODE_INFO = {
     bsearch: {
       level: '入门', mins: 30, pre: ['数组', '循环与条件判断'],
-      intro: '在有序的数据里，每比较一次就排除一半，用几十次比较找到十亿个数中的目标。',
+      problem: '定位第一个引入 Bug 的代码版本',
+      question: '代码仓库按提交顺序记录了各版本的实测耗时（≥ 60 ms 即触发超时 Bug），多个版本连续超标。查到中间某个版本报错，能确定它就是第一个引入 Bug 的版本吗？',
+      intro: '你会学到怎样判断能否用二分、怎样缩小排查范围，以及怎样处理重复阈值与全部版本正常的情况。',
+      entries: [
+        { id: 'first', label: '第一次学，带我试一遍', desc: '从第 1 节版本排错问题开始，先看一轮示范，再自己判断；猜数字为选学', stage: 'material', lessonIndex: 0 },
+        { id: 'code', label: '懂原理，想学怎么写代码', desc: '直达第 4 节，把一轮区间判断写成代码；需要时回看第 3 节推演', stage: 'material', lessonIndex: 3 },
+        { id: 'boundary', label: '总写错边界，想找原因', desc: '直达第 5 节两种边界对照，接着用第 6 节的两个数复现死循环', stage: 'material', lessonIndex: 4 },
+        { id: 'practice', label: '学过了，直接练习', desc: '进入基础练习，根据作答再推荐后续任务', stage: 'rapid' },
+      ],
       outcomes: [
         '判断一个问题能不能用二分，并说出理由',
         '独立写出不会死循环的整数二分代码',
@@ -99,7 +107,7 @@
         '估算二分的循环次数，知道它为什么快',
         '在数组降序、问法改变等新情况下，自己改出正确写法',
       ],
-      contents: ['图文讲解 8 节，含 2 个互动演示', '练习 3 组，共 11 题', '通过独立检测和四星迁移任务后记为「已掌握」'],
+      contents: ['图文讲解 8 节，含互动推演与可选猜数字', '练习 3 组，共 12 题', '通过独立检测和四星迁移任务后记为「已掌握」'],
     },
   };
 
@@ -145,6 +153,14 @@ cout << l;`;
         ['C', '直接输出 l，没找到时 l 会自动变成 −1', 'no_exist_check'],
         ['D', '只要 q[l] ≥ x 就输出 l，否则输出 −1', 'no_exist_check'],
       ], answer: 'A' },
+    { id: 'q5', type: '效率估算', dim: 'complexity', askConf: false,
+      stem: '代码仓库有 1 024 个按提交顺序排列的版本，用二分定位第一个报错版本，最坏最多查 10 次。若版本数翻倍到 2 048 个，最坏最多需要查几次？',
+      options: [
+        ['A', '20 次'],
+        ['B', '11 次'],
+        ['C', '512 次'],
+        ['D', '1 024 次'],
+      ], answer: 'B' },
   ];
 
   const MISC = {
@@ -224,7 +240,7 @@ cout << l;`;
       id: 'star5', name: '分巧克力', dims: ['transfer', 'reasoning', 'code'], star: 5,
       statement: '有 n 块长方形巧克力，第 i 块是 h[i] × w[i]。要从中切出<b>至少 k 块</b>大小相同的<b>正方形</b>，边长必须是整数。输出正方形边长的最大值（保证至少能切出 k 块 1 × 1 的正方形）。',
       lines: ['bool check(int mid) {', '    long long cnt = 0;', '    for (int i = 0; i < n; i++) cnt += {cnt};', '    return {ret};', '}', '', 'int l = 1, r = 100000;', 'while (l < r) {', '    int mid = {mid};', '    if (check(mid)) {t};', '    else {f};', '}', 'cout << l;'],
-      blanks: { cnt: [['grid', '(h[i] / mid) * (w[i] / mid)'], ['area', '(h[i] * w[i]) / (mid * mid)'], ['edge', 'min(h[i], w[i]) / mid']], ret: [['ge', 'cnt >= k'], ['gt', 'cnt > k'], ['eq', 'cnt == k']], mid: MID, t: UPD, f: UPD },
+      blanks: { cnt: [['grid', '1LL * (h[i] / mid) * (w[i] / mid)'], ['area', '1LL * h[i] * w[i] / (1LL * mid * mid)'], ['edge', 'min(h[i], w[i]) / mid']], ret: [['ge', 'cnt >= k'], ['gt', 'cnt > k'], ['eq', 'cnt == k']], mid: MID, t: UPD, f: UPD },
       tests: [{ p: [[6, 5], [5, 6]], k: 10 }, { p: [[1, 100]], k: 1 }, { p: [[10, 10]], k: 1 }, { p: [[10, 10]], k: 4 }, { p: [[3, 3], [3, 3]], k: 3 }, { p: [[7, 9], [4, 4]], k: 2 }],
       fmt: (t) => `${t.p.map((a) => a.join('×')).join('、')}，k = ${t.k}`,
       setup: (c, t) => ({ lo: 1, hi: 100000, midPlus: +c.mid, onTrue: c.t, onFalse: c.f,
@@ -289,6 +305,7 @@ return l - first + 1;`;
       id: 'vprog', name: '统计出现次数', dims: ['code'], sig: 'int count(int q[], int n, int x)',
       statement: '函数 count 应当返回 x 在升序数组 q 中<b>出现的次数</b>（1 ≤ n ≤ 10<sup>5</sup>，要求时间复杂度 O(log n)）。第一步已经写好，请<b>补全第二步</b>。',
       initial: VPROG_SRC, sampleOk: VPROG_OK, sampleBad: VPROG_BAD,
+      publicSample: { q: [1, 2, 3, 4, 5], x: 3 },
       tests: [{ q: [1, 2, 2, 3, 3, 3, 4], x: 3 }, { q: [1, 2, 2, 3, 3, 3, 4], x: 2 }, { q: [1, 2, 2, 3], x: 5 }, { q: [5], x: 5 }, { q: [5, 5], x: 5 }, { q: [1, 5, 5], x: 5 }, { q: [1, 3, 5], x: 4 }, { q: [2, 2, 2, 2, 7], x: 2 }],
       fmt: fmtQX, args: (t) => ({ q: t.q, n: t.q.length, x: t.x }), expect: (t) => t.q.filter((v) => v === t.x).length,
     },
@@ -320,7 +337,7 @@ return l - first + 1;`;
       whyOptions: [['A', 'x 比数组里所有数都大，所以找不到'], ['B', '区间只剩两个数时，mid 的计算结果等于 l，执行 l = mid 后区间没有变化'], ['C', '数组里有重复元素，二分无法处理重复'], ['D', 'r = mid - 1 使 r 跑到了 l 的左边']],
       whyAnswer: 'B' },
     complexity: { id: 'complexity', kind: 'mcq', type: '复杂度分析', dims: ['complexity'], name: '估算循环次数',
-      why: '基础练习没有涉及复杂度分析，这里补充一题',
+      why: '检验你能否把折半规律估算到百万级数据规模',
       stem: '仓库有 100 万条按编号排序的记录。扫码器一次只能比较一个编号，之后至多保留一半候选（向上取整）。要把范围缩到一条，最坏情况下最接近哪个预算？',
       options: [['A', '20 次左右'], ['B', '1 000 次左右'], ['C', '500 000 次左右'], ['D', '1 000 000 次']], answer: 'A' },
     fix: { id: 'fix', kind: 'src', type: '代码改错', dims: ['code'], prog: 'fix', name: '修复有错误的代码',
@@ -422,6 +439,19 @@ return l - first + 1;`;
 
   /* ---------- 学习材料里的互动演示 ---------- */
   const VIZ = { q: [1, 2, 2, 3, 3, 4, 5, 7], xs: [3, 6, 0] };
+  /* 示范课主线版本排错数据：数组数值代表各提交版本的实测耗时(ms)，阈值 60ms 触发超时 Bug */
+  const DEMO_SCORES = {
+    main: { id: 'main', label: '例题（含重复 60ms）', q: [42, 55, 60, 60, 60, 75, 82, 91], x: 60, scaffold: 'guided',
+      note: '连续三个提交版本都恰好触发 60 ms 告警，找出第一个引入超时 Bug（≥ 60）的版本下标。' },
+    dup2: { id: 'dup2', label: '新记录独立练', q: [35, 42, 48, 51, 58, 64, 83], x: 60, scaffold: 'solo',
+      note: '撤掉区间提示：在这组新提交耗时记录里独立选出每轮保留的范围（数据里没有刚好 60）。' },
+    allFail: { id: 'allFail', label: '全部正常', q: [35, 42, 48, 51, 55, 58], x: 60, scaffold: 'solo',
+      note: '所有版本都正常运行（< 60 ms），观察循环最后会停在哪里。' },
+    allPass: { id: 'allPass', label: '首版即报错', q: [60, 62, 68, 74, 81, 90], x: 60, scaffold: 'solo',
+      note: '从 v0 开始就触发超时告警了，看看右端点怎样一直收缩到下标 0。' },
+    single: { id: 'single', label: '单版本', q: [60], x: 60, scaffold: 'solo',
+      note: '只有 1 个提交版本时，初始就有 l == r，循环一次也不执行。' },
+  };
 
   /* ---------- 模拟学生（演示不同分支；非真实数据） ----------
    * outcome：[练习后的评估, 匹配的辅导方式, 独立检测后的推荐路径]，由 /tmp 下的回归脚本逐项核对 */
@@ -435,43 +465,43 @@ return l - first + 1;`;
 
   const PERSONAS = {
     me: { id: 'me', name: '我', tag: '自己作答', desc: '每一步由你本人操作，系统根据实际作答给出评估和路径。', script: null },
-    A: { id: 'A', name: '周小北', tag: '基础薄弱', desc: '概念、推理、代码都没有建立，且自己清楚没有把握。',
-      outcome: ['基础知识缺口', '概念讲解 → 分步示例', '检测部分通过 → 补差'],
-      script: { rapid: { q1: ['C'], q2: ['C'], q3: ['A', 'low'], q4: ['B', 'low'] },
+    A: { id: 'A', name: '周小北', tag: '基础薄弱', desc: '概念、推理、代码和复杂度都没有建立，且自己清楚没有把握。',
+      outcome: ['基础知识缺口', '概念讲解 → 反例引导', '检测部分通过 → 补差'],
+      script: { rapid: { q1: ['C'], q2: ['C'], q3: ['A', 'low'], q4: ['B', 'low'], q5: ['A'] },
         deep: { explain: { text: '因为数组是有序的，所以每次看中间的数，比它大就去右边找。' }, fix: { runs: [PROG.fix.sampleBad] } },
-        support: [{ decision: 'accept', tries: [{ a: 'A' }, { a: 'C' }] }, { decision: 'accept', tries: [{ a: 'C' }, { a: 'A' }] }],
+        support: [{ decision: 'accept', tries: [{ a: 'A' }, { a: 'C' }] }, { decision: 'accept', tries: [{ a: 'C' }, { a: 'B' }] }],
         verify: { code: { mid: '0', cond: 'lt', t: 'l=mid', f: 'r=mid-1', post: 'lt' }, v2: 'B', v3: 'A', prog: null }, path: ['report'] } },
     B: { id: 'B', name: '林一舟', tag: '会讲不会写', desc: '概念和推演都正确，写代码时在边界上出错。',
       outcome: ['典型认知误解（代码实现）', '代码提示', '检测通过 → 拔高 → 四星通过 → 下一知识点'],
-      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['C', 'mid'], q4: ['D', 'high'] }, reflect: 0,
+      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['C', 'mid'], q4: ['D', 'high'], q5: ['B'] }, reflect: 0,
         deep: { complexity: { a: 'A' }, fix: { runs: [PROG.fix.sampleBad, FIX_OK] }, variant: { runs: [OK_VAR] } },
         support: [{ decision: 'accept', tries: [{ c: { mid: '1', t: 'l=mid', f: 'r=mid-1', post: 'ge0' } }, { c: OK_SC }] }],
         verify: V_OK, path: ['star4', 'report'], star4: OK_S4 } },
     C: { id: 'C', name: '陈可', tag: '迁移不足', desc: '标准题全部正确，条件一变就套错模板。',
       outcome: ['基础掌握，迁移不足', '变式训练', '检测通过 → 拔高 → 四星通过 → 下一知识点'],
-      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['C', 'high'], q4: ['A', 'high'] },
+      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['C', 'high'], q4: ['A', 'high'], q5: ['B'] },
         deep: { complexity: { a: 'A' }, fix: { runs: [FIX_OK] }, variant: { runs: [{ mid: '0', cond: 'ge', t: 'r=mid', f: 'l=mid+1' }, { mid: '1', cond: 'ge', t: 'l=mid', f: 'r=mid-1' }, { mid: '0', cond: 'lt', t: 'r=mid', f: 'l=mid+1' }] } },
         support: [{ decision: 'accept', tries: [{ c: { mid: '0', cond: 'ge', t: 'l=mid+1', f: 'r=mid' } }, { c: OK_VAR }] }],
         verify: V_OK, path: ['star4', 'report'], star4: OK_S4 } },
     D: { id: 'D', name: '沈知远', tag: '学有余力', desc: '各项表现稳定，不需要辅导，主动挑战到五星。',
       outcome: ['表现稳定，待独立检测', '无需辅导', '检测通过 → 拔高 → 四星、五星通过 → 挑战出口'],
-      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['C', 'high'], q4: ['A', 'high'] },
+      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['C', 'high'], q4: ['A', 'high'], q5: ['B'] },
         deep: { complexity: { a: 'A' }, fix: { runs: [FIX_OK] }, variant: { runs: [OK_VAR] } }, support: [],
         verify: V_OK, path: ['star4', 'star5', 'report'], star4: OK_S4, star5: OK_S5 } },
     E: { id: 'E', name: '许安安', tag: '信心不足', desc: '全部答对，但总选「不太确定」。',
       outcome: ['掌握但信心不足', '对照作答记录（元认知）', '检测通过 → 推荐拔高（停在路径选择）'],
-      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['C', 'low'], q4: ['A', 'low'] },
+      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['C', 'low'], q4: ['A', 'low'], q5: ['B'] },
         deep: { followup: { text: '如果区间只剩两个数，不加 1 的话 mid 向下取整就等于 l，l = mid 之后区间没变，会死循环。' }, fix: { runs: [FIX_OK] }, variant: { runs: [OK_VAR] } },
         support: [{ decision: 'accept', tries: [{ a: 'A' }] }],
         verify: V_OK, path: ['report'] } },
     F: { id: 'F', name: '赵一鸣', tag: '高自信错误', desc: '很确定地答错，是典型的认知误解。',
       outcome: ['典型认知误解（算法推理）', '反例引导', '检测通过 → 拔高 → 四星未通过 → 补差（迁移）'],
-      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['A', 'high'], q4: ['A', 'mid'] }, reflect: 0,
+      script: { rapid: { q1: ['B'], q2: ['D'], q3: ['A', 'high'], q4: ['A', 'mid'], q5: ['B'] }, reflect: 0,
         deep: { counter: { tries: [{ q: [2, 4, 6, 8], x: 3 }, { q: [1, 2], x: 1 }], why: 'D' }, fix: { runs: [FIX_HALF, FIX_OK] }, variant: { runs: [OK_VAR] } },
         support: [{ decision: 'accept', tries: [{ a: 'C' }, { a: 'B' }] }],
         verify: V_OK, path: ['star4', 'report'], star4: { mid: '0', cond: 'first', t: 'l=mid+1', f: 'r=mid' } } },
   };
 
-  const DATA = { DIMS, LEVELS, STAGES, TREE, NODE_INFO, RAPID, MISC, REFLECT, CODE, PROG, DEEP, LADDER, STRATEGIES, VERIFY, STARS, VIZ, PERSONAS, TPL1 };
+  const DATA = { DIMS, LEVELS, STAGES, TREE, NODE_INFO, RAPID, MISC, REFLECT, CODE, PROG, DEEP, LADDER, STRATEGIES, VERIFY, STARS, VIZ, DEMO_SCORES, PERSONAS, TPL1 };
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA; else root.KP_DATA = DATA;
 })(typeof window !== 'undefined' ? window : globalThis);

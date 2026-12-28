@@ -4,7 +4,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/assistant.mjs": { "maxDuration": 30 }
+    "api/assistant.mjs": { "maxDuration": 30 },
+    "api/evaluate.mjs": { "maxDuration": 30 }
   },
   "rewrites": [
     { "source": "/api/assistant/status", "destination": "/api/assistant" }

@@ -5,8 +5,11 @@
   /* 极简语法高亮：只处理注释、关键字和数字 */
   const hi = (line) => { const i = line.indexOf('//'); const code = i >= 0 ? line.slice(0, i) : line, cm = i >= 0 ? line.slice(i) : '';
     return esc(code).replace(/\b(int|long|bool|while|if|else|return|for|cout)\b|\b(\d+)\b/g, (m, k, n) => (k ? `<span class="kw">${k}</span>` : `<span class="nu">${n}</span>`)) + (cm ? `<span class="cm">${esc(cm)}</span>` : ''); };
-  const rows = (lines) => lines.map((l, i) => `<span class="cl"><i>${i + 1}</i>${l || ' '}</span>`).join('');
-  A.code = (text) => `<pre class="code">${rows(text.split('\n').map(hi))}</pre>`;
+  const rows = (lines, hl) => lines.map((l, i) => {
+    const cls = hl && hl[i + 1] ? `cl ${hl[i + 1]}` : 'cl';
+    return `<span class="${cls}"><i>${i + 1}</i>${l || ' '}</span>`;
+  }).join('');
+  A.code = (text, hl) => `<pre class="code">${rows(text.split('\n').map(hi), hl)}</pre>`;
 
   /* 填空式代码：{blank} 位置渲染为下拉框。状态 A.U.code[key] = { ch 选择, runs 每次运行时的选择, last 最近一次判题结果 } */
   A.cst = (key, task, fill) => A.U.code[key] || (A.U.code[key] = { ch: Object.assign({}, task.initial || {}, fill || {}), runs: [], last: null });
@@ -22,13 +25,14 @@
       <div class="ed-b"><pre class="gut" data-gut="${key}">${nums(st.code + '\n')}</pre><textarea data-src="${key}" rows="${n}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="代码编辑区"${o.disabled ? ' readonly' : ''}>${esc(st.code)}</textarea></div>
       <div class="ed-f mono">}</div></div>`; };
   A.edInput = (ta) => { const st = A.U.src[ta.dataset.src]; if (!st) return; st.code = ta.value; ta.rows = Math.max(9, ta.value.split('\n').length + 1);
-    const g = document.querySelector(`[data-gut="${ta.dataset.src}"]`); if (g) g.textContent = nums(ta.value + '\n'); A.U.syntax = null;
+    const g = document.querySelector(`[data-gut="${ta.dataset.src}"]`); if (g) g.textContent = nums(ta.value + '\n'); A.U.syntax = null; A.U.vsample = null;
     if (ta.dataset.src === 'vprog') {
       document.querySelector('.runbar .vd')?.remove();
+      document.querySelector('.vsample-box')?.remove();
       A.refreshVerifyBar();
     }
   };
-  A.acts.edreset = (d) => { A.U.syntax = null; A.U.src[d.key] = { code: A.D.PROG[d.prog].initial, runs: (A.U.src[d.key] || {}).runs || [], last: null }; };
+  A.acts.edreset = (d) => { A.U.syntax = null; A.U.vsample = null; A.U.src[d.key] = { code: A.D.PROG[d.prog].initial, runs: (A.U.src[d.key] || {}).runs || [], last: null }; };
 
   /* 执行过程：把一个测试点的循环逐轮列出来，标出区间不再变化的那一轮 */
   const norm = (r) => r.steps.map((s) => ('nl' in s ? { l: s.l, r: s.r, mid: s.mid, nl: s.nl, nr: s.nr, act: `l = ${s.nl}，r = ${s.nr}` }
@@ -36,10 +40,11 @@
       nl: s.act === 'l=mid' ? s.mid : s.act === 'l=mid+1' ? s.mid + 1 : s.l, nr: s.act === 'r=mid' ? s.mid : s.act === 'r=mid-1' ? s.mid - 1 : s.r }));
   A.stuckAt = (r) => norm(r).findIndex((s) => s.nl === s.l && s.nr === s.r);
   A.traceBox = (r) => { const st = norm(r); if (!st.length) return ''; const k = st.findIndex((s) => s.nl === s.l && s.nr === s.r); const show = st.slice(0, k >= 0 ? k + 2 : 6);
-    const say = r.verdict === 'TLE' ? (k >= 0 ? `第 ${k + 1} 轮结束后，l 和 r 都没有变化。之后每一轮都重复同样的计算，循环无法结束。` : '循环执行的轮数超出上限，没有停下来。')
-      : r.verdict === 'RE' ? (r.msg || '运行过程中访问了数组范围之外的位置。') : `循环正常结束，输出 ${r.out}，期望输出 ${r.expect}。`;
-    return `<div class="tracebox"><div class="tb-h">执行过程 · <span class="mono">${esc(r.show)}</span></div>
-      <table class="trace"><thead><tr><th>轮次</th><th>l</th><th>r</th><th>mid</th><th>本轮执行</th></tr></thead><tbody>${show.map((s, i) => `<tr class="${i >= k && k >= 0 ? 'stuck' : ''}"><td>${i + 1}</td><td>${s.l}</td><td>${s.r}</td><td>${s.mid === undefined ? '—' : s.mid}</td><td>${esc(s.act)}</td></tr>`).join('')}${st.length > show.length ? '<tr><td colspan="5" class="more">……</td></tr>' : ''}</tbody></table>
+    const focus = k >= 0 ? k : st.length - 1;
+    const say = r.verdict === 'TLE' ? (k >= 0 ? `最先出错的是第 ${k + 1} 轮：区间 [${st[k].l}, ${st[k].r}] 执行后没有缩小，之后每一轮都停在原地，循环无法结束。` : '循环执行的轮数超出上限，没有停下来。')
+      : r.verdict === 'RE' ? (r.msg || '运行过程中访问了数组范围之外的位置。') : `循环在第 ${st.length} 轮后停在下标 ${st[st.length - 1].nl}，输出 ${r.out}，期望输出 ${r.expect}。`;
+    return `<div class="tracebox"><div class="tb-h">执行过程 · <span class="mono">${esc(r.show)}</span>${k >= 0 ? `<span class="tag gold" style="margin-left:8px">第 ${k + 1} 轮起区间不再缩小</span>` : ''}</div>
+      <table class="trace"><thead><tr><th>轮次</th><th>l</th><th>r</th><th>mid</th><th>本轮执行</th></tr></thead><tbody>${show.map((s, i) => `<tr class="${i >= k && k >= 0 ? 'stuck' : i === focus && r.verdict !== 'AC' ? 'focus-row' : ''}"><td>${i + 1}${i === k ? ' <small>卡住</small>' : ''}</td><td>${s.l}</td><td>${s.r}</td><td>${s.mid === undefined ? '—' : s.mid}</td><td>${esc(s.act)}</td></tr>`).join('')}${st.length > show.length ? '<tr><td colspan="5" class="more">……</td></tr>' : ''}</tbody></table>
       <p class="tb-say">${esc(say)}</p></div>`; };
 
   /* 判题结果。o.trace：附上第一个未通过测试点的执行过程；o.brief：只显示汇总 */

@@ -7,7 +7,7 @@ function learner() {
   const env = createApp();
   const { click, A } = env;
   click('start', { to: 'rapid' });
-  for (let i = 0; i < 4; i++) click('rskip');
+  for (let i = 0; i < A.D.RAPID.length; i++) click('rskip');
   click('start', { to: 'deep' });
   for (let i = 0; i < 3; i++) { click('dskip'); A.U.deepRes = null; }
   click('start', { to: 'support' });
@@ -140,4 +140,47 @@ test('部分交卷的学习报告准确区分检测进度与暂未检测', () =>
   click('pact', { id:'report' });
   assert.equal(A.S.verify.status, 'partial');
   assert.match(app.innerHTML, /<h2>二分查找 · 独立检测部分通过<\/h2>/);
+});
+test('首页不展示复习建议、换个起点与 8 步路径，全站仅保留右下角唯一「清空复原」按钮', () => {
+  const { A, app, map, click } = createApp();
+  // 初始首页检查：无换个起点、无 8 步路径、无复习建议，且全站仅有 1 个右下角清空复原按钮
+  assert.ok(!app.innerHTML.includes('换个起点'));
+  assert.ok(!app.innerHTML.includes('entryToggle'));
+  assert.ok(!app.innerHTML.includes('td-path'));
+  assert.ok(!app.innerHTML.includes('8 步路径'));
+  assert.ok(!app.innerHTML.includes('home-review'));
+  assert.equal((app.innerHTML.match(/data-act="resetAll"/g) || []).length, 1);
+  assert.ok(app.innerHTML.includes('class="demo-reset-fab"'));
+
+  // 制造错题进度并停留在进阶练习
+  click('start', { to: 'rapid' });
+  for (let i = 0; i < A.D.RAPID.length; i++) {
+    click('pick', { key: 'rapid', v: 'A' });
+    click('rnext');
+  }
+  click('start', { to: 'deep' });
+  assert.equal(A.S.stage, 'deep');
+  // 回到首页仍保持干净，且全站仍只有 1 个右下角清空复原按钮
+  click('home');
+  assert.ok(!app.innerHTML.includes('home-review'));
+  assert.ok(!app.innerHTML.includes('复习建议'));
+  assert.ok(!app.innerHTML.includes('换个起点'));
+  assert.ok(!app.innerHTML.includes('td-path'));
+  assert.equal((app.innerHTML.match(/data-act="resetAll"/g) || []).length, 1);
+
+  // 回到进阶练习页面点击右下角「清空复原」
+  click('resume');
+  assert.equal(A.S.stage, 'deep');
+  assert.equal((app.innerHTML.match(/data-act="resetAll"/g) || []).length, 1);
+  click('resetAll');
+  assert.equal(A.S.stage, 'home');
+  assert.equal(A.S.started, false);
+  assert.equal(A.S.reached, 0);
+  assert.equal(A.S.evidence.length, 0);
+  assert.ok(app.innerHTML.includes('开始学习'));
+  // 刷新后仍保持全新首页，不再停在进阶练习
+  const reload = createApp(map);
+  assert.equal(reload.A.S.stage, 'home');
+  assert.equal(reload.A.S.started, false);
+  assert.equal(reload.A.S.evidence.length, 0);
 });

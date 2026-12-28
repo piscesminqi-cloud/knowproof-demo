@@ -183,7 +183,7 @@ test('旧平台入口和脚本均返回 404，不再跳转或查找旧目录', a
   assert.equal(lookup.mock.callCount(), 0);
 });
 
-test('新旧版对比页保留七组截图，链接指向当前课程和视频', async () => {
+test('新旧版对比页保留八组需求对照截图，链接指向当前课程和视频', async () => {
   const s = createServer({ apiKey: '' });
   const page = await request(s, encodeURI('/新旧版对比.html'));
   assert.equal(page.status, 200);
@@ -191,9 +191,9 @@ test('新旧版对比页保留七组截图，链接指向当前课程和视频',
   assert.doesNotMatch(html, /original\//i);
   assert.match(html, /href="index\.html#map"/);
   assert.match(html, /href="知证-75秒演示\.mp4"/);
-  for (const id of ['01-home', '02-lesson', '03-rapid', '04-result', '05-path', '06-loop', '07-report']) {
+  for (const id of ['compare-01', 'compare-02', 'compare-03', 'compare-04', 'compare-05', 'compare-06', 'compare-07', 'compare-08']) {
     assert.ok(html.includes(id), id);
-    for (const file of [id + '-before.jpg', id === '01-home' ? '13-atlas.jpg' : id + '-after.jpg']) {
+    for (const file of [id + '-old.jpg', id + '-new.jpg']) {
       const shot = await request(s, encodeURI('/体验记录/' + file), { method: 'HEAD' });
       assert.equal(shot.status, 200, file);
       assert.equal(shot.headers['content-type'], 'image/jpeg', file);
@@ -311,4 +311,73 @@ test('托管平台提供的外部网址会启用云端监听，不会在输出�
   assert.equal(run.status,0,run.stderr);
   assert.ok(run.stdout.includes('https://class.onrender.com'));
   assert.ok(!run.stdout.includes(apiKey));
+});
+
+test('支持通用 OpenAI 兼容端点与自定义模型名，非默认端点不附带专用 thinking 字段', async () => {
+  const seen = [];
+  const s = createServer({
+    apiKey,
+    model: 'deepseek-ai/DeepSeek-V3',
+    baseUrl: 'https://api.siliconflow.cn/v1/',
+    fetchImpl: async (url, init) => {
+      seen.push({ url, body: JSON.parse(init.body) });
+      return success();
+    }
+  });
+  const res = await ask(s, payload);
+  assert.equal(res.status, 200);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].url, 'https://api.siliconflow.cn/v1/chat/completions');
+  assert.equal(seen[0].body.model, 'deepseek-ai/DeepSeek-V3');
+  assert.equal(seen[0].body.thinking, undefined);
+});
+
+test('/api/evaluate 支持文字题语义评分与诊断解读，并严格过滤非法要点和越界任务', async () => {
+  const s = createServer({
+    apiKey,
+    model: 'deepseek-chat',
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      const sys = body.messages[0].content;
+      if (sys.includes('严格阅卷教师')) {
+        return Response.json({
+          choices: [{ message: { content: '```json\n{"hits":["p1","p2","fake_id"],"feedback":"理解了分界线和折半，表达清晰。"}\n```' } }]
+        });
+      }
+      return Response.json({
+        choices: [{ message: { content: '{"summary":"第3题把握高但答错，建议重点排查中点取整。","nextReason":"先做反例再改错。","recommended_tasks":["graph_dp_quiz","fix","variant"]}' } }]
+      });
+    }
+  });
+  const rubricRes = await request(s, '/api/evaluate', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'rubric', taskId: 'explain', answer: '只要存在分界线，每次排除一半区间就能很快找到。' })
+  });
+  assert.equal(rubricRes.status, 200);
+  const rj = rubricRes.json();
+  assert.deepEqual(rj.hits, ['p1', 'p2']);
+  assert.equal(rj.ok, 1);
+  assert.equal(rj.source, 'llm');
+  assert.match(rj.feedback, /分界线/);
+
+  const diagRes = await request(s, '/api/evaluate', {
+    method: 'POST',
+    body: JSON.stringify({
+      kind: 'diagnose',
+      label: '典型认知误解',
+      dims: { concept: 3, reasoning: 2, code: 3, complexity: 3, transfer: null },
+      evidenceSummary: '第3题错误，把握=非常确定',
+      reflection: '凭印象作答'
+    })
+  });
+  assert.equal(diagRes.status, 200);
+  const dj = diagRes.json();
+  assert.equal(dj.validTasks, false);
+  assert.equal(dj.source, 'llm');
+  assert.match(dj.summary, /中点取整/);
+
+  checkError(await request(s, '/api/evaluate', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'rubric', taskId: 'fix', answer: '越界任务编号应被拒绝' })
+  }), 400);
 });

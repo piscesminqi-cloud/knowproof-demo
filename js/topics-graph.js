@@ -9,7 +9,7 @@
       'ABABA 的开头和结尾都有 ABA。保留末尾这三个字符，再用刚才的 B 接着匹配，得到 ABAB。',
       '余下的 A 和 C 也依次匹配。最后一个字符的下标是 7，起点就是 7 − 6 + 1 = 2。'
     ],
-    code: 'π = 计算前缀表(P)\nj = 0\n依次读取文本的下标 i 和字符 c：\n    当 j > 0 且 P[j] ≠ c 时，令 j = π[j - 1]\n    如果 P[j] = c，令 j = j + 1\n    如果 j 等于模式串长度：\n        记录起点 i - j + 1，再令 j = π[j - 1]',
+    code: '// pi[] 为模式串 P 的前缀函数（0-based）\nfor (int i = 0, j = 0; i < text.size(); i++) {\n    while (j > 0 && P[j] != text[i]) j = pi[j - 1]; // 失配时沿前缀表回退，文本指针 i 不回退\n    if (P[j] == text[i]) j++;\n    if (j == P.size()) {\n        ans.push_back(i - j + 1);  // 记录匹配起点\n        j = pi[j - 1];             // 继续寻找后续重叠匹配\n    }\n}',
     tip: '上面的模式串 P 非空。π[i] 表示从 P[0] 到 P[i] 这段串中，相同前缀和后缀的最大长度，不能取整段串本身。例如 ABABA 的 π[4] 是 3。'
   };
 
@@ -21,7 +21,7 @@
       '插入 car，前两个字符沿原路走，只给 r 新建一个节点。现在共有 4 个非根节点。',
       'art 从根开始就走另一条路，需新建 a、ar、art 三个节点。合计 4 + 3 = 7 个。'
     ],
-    code: '节点 = 根\n依次读取单词中的字符 c：\n    如果节点没有标为 c 的边：\n        新建子节点，用边 c 连接\n    节点 = 沿边 c 到达的子节点\n节点.词尾 = 真',
+    code: 'int son[N][26], cnt[N], idx = 0;   // 数组模拟字典树，0 号点为根\nvoid insert(const string& word) {\n    int p = 0;\n    for (char c : word) {\n        int u = c - \'a\';\n        if (!son[p][u]) son[p][u] = ++idx; // 边不存在则新建节点\n        p = son[p][u];\n    }\n    cnt[p]++;                      // 标记单词在此结尾\n}',
     tip: '查一个完整单词时，走完所有字符还要检查词尾标记。只查前缀时，能沿路径走完就够了。'
   };
 
@@ -33,7 +33,7 @@
       '合并 C 和 D 后，组别变为 AB、CD、E，共 3 组。',
       'B 和 C 的根不同，合并这两个根就把 AB 和 CD 合为一组。最后剩 ABCD 和 E 两组。'
     ],
-    code: '初始时每个元素的父节点都是自己\n查找(x)：\n    如果 父[x] ≠ x，令 父[x] = 查找(父[x])\n    返回 父[x]\n合并(a, b)：\n    x = 查找(a)，y = 查找(b)\n    如果 x ≠ y，令 父[x] = y',
+    code: 'int p[N];                          // 初始时 p[i] = i，各自成组\nint find(int x) {                  // 查找代表元 + 路径压缩\n    return p[x] == x ? x : p[x] = find(p[x]);\n}\nvoid unite(int a, int b) {         // 合并 a、b 所在集合\n    int ra = find(a), rb = find(b);\n    if (ra != rb) p[ra] = rb;\n}',
     tip: '合并前先找两个根。若直接改某个普通节点的父指针，可能只挪走它和它下面的节点，原来的组就被拆散了。'
   };
 
@@ -45,7 +45,7 @@
       '根的两个孩子是 5 和 4。较小的 4 应该在上面，把它与 8 交换。',
       '8 到达的位置没有孩子，调整结束。现在的堆是 [4, 5, 8, 9, 7]。'
     ],
-    code: '若堆为空，报告没有元素并停止\n保存根的值，取走末尾元素 x\n若堆已空，直接返回保存的值\n把 x 放到根上，从根开始向下调整\n当当前位置有孩子时：\n    选出值最小的孩子，若 x 不大于它则停止\n    交换两者，移到 x 的新位置\n返回保存的值',
+    code: 'int popMin() {                     // 1-based 小根堆 h[1..sz]\n    int res = h[1];\n    h[1] = h[sz--];                // 用堆尾元素补到根部，再向下调整\n    int u = 1;\n    while (u * 2 <= sz) {\n        int t = u * 2;\n        if (t + 1 <= sz && h[t + 1] < h[t]) t++; // 选值更小的孩子\n        if (h[u] <= h[t]) break;\n        swap(h[u], h[t]);\n        u = t;\n    }\n    return res;\n}',
     tip: '堆的左右两棵子树之间没有大小顺序。向下调整时，如果只有左孩子，就只比较左孩子，别访问不存在的右孩子。'
   };
 
@@ -57,7 +57,7 @@
       '19 除以 5 余 4，放进 4 号桶。现在要查 7，只需去 2 号桶。',
       '先核对 12，不相等，再核对 7，找到了。两个学号算出同一桶号，叫作哈希冲突。'
     ],
-    code: '写入(键, 值)：\n    取出编号为 键 % 5 的桶\n    依次检查桶中的记录：\n        如果记录的键等于给定的键：\n            更新这条记录的值并返回\n    在桶尾加入新记录 (键, 值)',
+    code: 'vector<pair<int, int>> bucket[5];  // 拉链法：模 5 分桶处理冲突\nvoid put(int key, int val) {\n    auto& b = bucket[key % 5];\n    for (auto& kv : b) {\n        if (kv.first == key) { kv.second = val; return; } // 已存在则更新\n    }\n    b.push_back({key, val});       // 桶尾追加新键值\n}',
     tip: '判断两个键相等时，不能只看桶号。如果很多键都挤在同一桶里，一次查找可能要看完这一桶的全部记录。'
   };
 
@@ -69,7 +69,7 @@
       '退回前缀 0，第二位改写 1。此时末尾已经是 1，只能接 0，得到 010。',
       '退回空串，第一位改写 1，第二位只能写 0。最后得到 100、101，共找到 5 个串。'
     ],
-    code: '搜索(当前串)：\n    如果长度为 3，输出当前串并返回\n    搜索(当前串拼上 0)\n    如果当前串为空或末尾是 0：\n        搜索(当前串拼上 1)\n从空串开始搜索',
+    code: 'void dfs(string cur) {             // 生成长度为 3、不含相邻 "11" 的二进制串\n    if (cur.size() == 3) {\n        cout << cur << "\\n";\n        return;\n    }\n    dfs(cur + "0");                // 随时可放 0\n    if (cur.empty() || cur.back() == \'0\')\n        dfs(cur + "1");            // 剪枝：仅当前一位不是 1 时放 1\n}',
     tip: '这里每次拼接都会产生一个新串。若改用同一份列表保存路径，递归返回后要删掉刚加入的元素，下一条分支才能从正确的位置开始。'
   };
 
@@ -81,7 +81,7 @@
       '依次取出 B、C，分别发现 D、E，距离都等于 1 + 1 = 2。',
       '取出 D 时发现 F，记为 3。轮到 E 时 F 已经入过队，不再重复加入。最少走 3 步。'
     ],
-    code: '所有点的距离初始为未访问\n距离[A] = 0，把 A 加入队尾\n当队列非空时：\n    u = 取出队首\n    对每个从 u 能直接到达的点 v：\n        如果 v 未访问：\n            距离[v] = 距离[u] + 1，把 v 加入队尾',
+    code: 'fill(dist, dist + n, -1);          // -1 表示未访问\nqueue<int> q;\ndist[start] = 0; q.push(start);\nwhile (!q.empty()) {\n    int u = q.front(); q.pop();\n    for (int v : adj[u]) {         // 按层扩展，首次到达即无权图最短路\n        if (dist[v] == -1) {\n            dist[v] = dist[u] + 1;\n            q.push(v);\n        }\n    }\n}',
     tip: '发现一个点时就标记它。若等到出队才标记，同一层的几个点都可能把它加进队列，造成重复工作。'
   };
 
@@ -93,7 +93,7 @@
       '接下来从还没访问的 D 出发，可以到达 E，得到第二个分量。',
       'F 没有邻居，但它自己也算一个分量。现在所有点都访问过了，共有 3 个分量。'
     ],
-    code: '访问(u)：\n    标记 u 已访问\n    对 u 的每个邻居 v：\n        如果 v 未访问，调用 访问(v)\n计数 = 0，所有点初始都未访问\n依次检查每个顶点 u：\n    如果 u 未访问，计数加 1 并调用 访问(u)',
+    code: 'void dfs(int u) {\n    vis[u] = true;\n    for (int v : adj[u])\n        if (!vis[v]) dfs(v);\n}\nint components = 0;                // 统计无向图的连通分量个数\nfor (int u = 0; u < n; u++)\n    if (!vis[u]) { components++; dfs(u); }',
     tip: '用邻接表保存无向边 AB 时，A 的表里要有 B，B 的表里也要有 A。漏掉一个方向，从不同起点遍历就可能得到不同结果。'
   };
 
@@ -105,7 +105,7 @@
       '先做 A，删去 A→C，C 的入度降到 1。再做 B，删去 B→C，C 的入度才变成 0。',
       '做完 C 后，D 唯一的前置要求也消失了。最终顺序是 A、B、C、D。'
     ],
-    code: '统计所有点的入度\n候选集 = 所有入度为 0 的点\n当候选集非空时：\n    移出字母最靠前的点 u，加入结果\n    对每条从 u 出发的边 u → v：\n        入度[v] 减 1，减到 0 时把 v 加入候选集\n若结果中的点数少于总点数，报告有环',
+    code: 'priority_queue<int, vector<int>, greater<int>> pq; // 小根堆确保字典序最小\nfor (int i = 0; i < n; i++) if (indeg[i] == 0) pq.push(i);\nvector<int> order;\nwhile (!pq.empty()) {\n    int u = pq.top(); pq.pop();\n    order.push_back(u);\n    for (int v : adj[u])\n        if (--indeg[v] == 0) pq.push(v); // 前驱全完成，入度归零后入队\n}\nbool hasCycle = (order.size() < n);',
     tip: '有多个入度为零的点时，通常不止一个合法顺序。按字母先后选择，只是为了得到一个确定的结果。'
   };
 
@@ -117,7 +117,7 @@
       '经 C 到 B 只需 2 + 3 = 5 分钟，比 8 分钟短，更新 B。经 C 到 D 的用时暂记为 2 + 9 = 11 分钟。',
       '接着确定 B，经它到 D 只需 5 + 1 = 6 分钟。最终路线为 A→C→B→D，用时 6 分钟。'
     ],
-    code: '距离[A] = 0，其余距离设为无穷大\n把 (0, A) 放进按距离排序的小根堆\n当堆非空时：\n    取出最小的 (d, u)，若 d > 距离[u] 则跳过\n    对每条从 u 到 v、权为 w 的边：\n        如果 d + w < 距离[v]：\n            距离[v] = d + w，把 (距离[v], v) 入堆',
+    code: 'fill(dist, dist + n, INF);\ndist[S] = 0;\npriority_queue<pair<int, int>, vector<pair<int, int>>, greater<>> pq;\npq.push({0, S});\nwhile (!pq.empty()) {\n    auto [d, u] = pq.top(); pq.pop();\n    if (d > dist[u]) continue;     // 跳过已过期的旧距离记录\n    for (auto [v, w] : adj[u]) {\n        if (d + w < dist[v]) {\n            dist[v] = d + w;\n            pq.push({dist[v], v});\n        }\n    }\n}',
     tip: '第一次把点放入堆时，距离还可能缩短。保留旧记录也没关系，取出时若发现它比当前记录更大，直接跳过即可。'
   };
 
@@ -129,7 +129,7 @@
       '再看 AC。A 可以经 B 到 C，若再修 AC 就会形成一个环，因此跳过。',
       '选 CD 接入最后的 D。四个村庄用三条路全部连通，最小费用为 3 + 4 = 7。'
     ],
-    code: '让每个点在并查集中各自成组\n总费用 = 0，已选边数 = 0\n按权值从小到大依次考虑无向边 (u, v, w)：\n    如果 u 和 v 的根不同：\n        合并两组，总费用加 w，已选边数加 1\n如果已选边数等于顶点数减 1，返回总费用\n否则报告图不连通',
+    code: 'sort(edges.begin(), edges.end());  // Kruskal：按边权从小到大排序\nint totalCost = 0, used = 0;\nfor (auto [w, u, v] : edges) {\n    if (find(u) != find(v)) {      // 不在同一连通块则选入，避免成环\n        unite(u, v);\n        totalCost += w;\n        used++;\n    }\n}\nbool connected = (used == n - 1);',
     tip: '最小生成树关心整张网的总费用。从某一个点出发，到其他各点的路线不一定是原图中的最短路。'
   };
 
@@ -141,7 +141,7 @@
       'C 与蓝色的 B、D 都相邻，只能涂红色。此时原来的四条边都连接不同颜色。',
       '新增的 AC 连着两个红点。A、B、C 围成三角形，沿三条边交替换色无法回到原色，因此加边后不再是二分图。'
     ],
-    code: '所有点初始都未染色\n依次取每个尚未染色的点 s：\n    把 s 涂红并加入队列\n    当队列非空时，取出队首 u：\n        对 u 的每个邻居 v：\n            若 v 未染色，涂成与 u 相反的颜色并入队\n            若 v 与 u 同色，立即报告冲突并结束',
+    code: '// color[u]: 0 未染色，1 红色，2 蓝色\nfor (int s = 0; s < n; s++) {\n    if (color[s]) continue;\n    queue<int> q;\n    color[s] = 1; q.push(s);\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        for (int v : adj[u]) {\n            if (!color[v]) { color[v] = 3 - color[u]; q.push(v); }\n            else if (color[v] == color[u]) return false; // 邻点同色，存在奇环\n        }\n    }\n}\nreturn true;',
     tip: '图可能分成几块，每一块都要检查。所有顶点都处理完且没有同色相邻的情况，才能确认整张图是二分图。'
   };
 })();

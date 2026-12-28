@@ -78,8 +78,9 @@
 }
 
 /* 小屏把人物放进原有的提问按钮，给正文和底部作答操作留出全部空间。 */
-.top .tbtn.ask.xz-mini > .xz { display: none; }
-.top .tbtn.ask.xz-mini .xz-actor { width: 42px; height: 42px; flex: none; }
+.top .tbtn.ask.xz-mini > .xz,
+.top .tbtn.ask.xz-mini > .ask-ic { display: none; }
+.top .tbtn.ask.xz-mini .xz-actor { width: 32px; height: 32px; flex: none; }
 @media (max-width: 365px) {
   .top .tbtn.ask.xz-mini { font-size: 0; gap: 0; }
 }

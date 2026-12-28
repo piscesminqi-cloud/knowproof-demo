@@ -3,7 +3,7 @@
   const A = window.A;
   const aliases = {
     m1: 'basic algorithms', m2: 'data structures', m3: 'graph theory',
-    m4: '数论 mathematics', m5: '动规 DP dynamic programming', m6: 'greedy',
+    m4: '数论 mathematics', m5: '动规 DP dynamic programming', m6: '贪心算法 greedy',
     qsort: '快排 quicksort', msort: '归并 mergesort', bsearch: '折半查找 binarysearch',
     bsans: '答案二分 binarysearchonanswer', presum: 'prefixsum differencearray',
     twoptr: '双指针法 twopointers', bigint: '大整数 biginteger', bitop: '位操作 bitwise',
@@ -50,7 +50,7 @@
     dispose?.();
     dispose = null;
     const root = document.querySelector('.atlas-search');
-    if (!root || A.tour || A.U.drawer) return;
+    if (!root || A.tour || A.isModalDrawer?.()) return;
 
     const input = root.querySelector('input');
     const panel = root.querySelector('.atlas-results');
@@ -121,7 +121,7 @@
     }
     function choose(index) {
       const item = hits[index];
-      if (!item || A.tour || A.U.drawer) return;
+      if (!item || A.tour || A.isModalDrawer?.()) return;
       input.value = item.name;
       close();
       input.blur();

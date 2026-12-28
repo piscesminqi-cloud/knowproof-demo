@@ -1,0 +1,130 @@
+/* 知证 KnowProof · 液态玻璃质感层：只加材质、光影和按压回弹，不改布局与状态颜色。最后加载。
+   光泽画在 ::before（z-index:-1 + isolation），不覆盖各组件原有的 background 与状态色。
+   --mx/--my 由 ui-core.js 在鼠标移动时写入，用于随光标移动的高光。 */
+@property --hl { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --aura-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+:root {
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --dur-spring: 520ms;
+  --aura: #8b4a93, #bd392d, #e2ab45, #7d8fe0, #8b4a93;
+}
+
+/* ---------- 通用光泽：顶部高光 + 随光标移动的反光 ---------- */
+:is(.btn, .tbtn, .opt, .atlas-course, .atlas-guide, .atlas-help, .atlas-expand, .atlas-switch button, .seg button) { isolation: isolate; position: relative; }
+:is(.btn, .tbtn, .opt, .atlas-course, .atlas-guide, .atlas-help, .atlas-expand, .atlas-switch button, .seg button)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  opacity: var(--hl); transition: opacity var(--dur-ui) ease;
+  background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .55), transparent 70%);
+}
+
+/* ---------- 主按钮：果冻质感 ---------- */
+.btn:not(.ghost):not(.plain)::before {
+  opacity: 1;
+  background:
+    radial-gradient(140px circle at var(--mx, 50%) var(--my, -30%), rgb(255 255 255 / calc(.06 + var(--hl) * .24)), transparent 68%),
+    linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .05) 48%, rgba(0, 0, 0, .1) 100%);
+}
+.btn:not(.ghost):not(.plain):not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(0, 0, 0, .16), 0 1px 2px rgba(70, 30, 78, .22), 0 6px 16px -9px rgba(85, 35, 91, .6);
+}
+.btn.ghost {
+  background-color: rgba(255, 255, 255, .78);
+  border-color: rgba(32, 33, 39, .12);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(24, 20, 34, .06), 0 6px 18px -12px rgba(45, 32, 56, .28);
+}
+.btn.ghost::before { background: radial-gradient(130px circle at var(--mx, 50%) var(--my, 0%), rgba(103, 53, 109, .12), transparent 70%); }
+
+/* 按下立即收缩，松开带回弹 */
+:is(.btn, .tbtn, .atlas-guide, .atlas-help, .atlas-expand, .atlas-switch button, .seg button):not(:disabled) {
+  transition: transform var(--dur-spring) var(--spring), background-color var(--dur-ui) ease, border-color var(--dur-ui) ease, box-shadow var(--dur-ui) ease, color var(--dur-ui) ease, --hl var(--dur-ui) ease;
+}
+:is(.btn, .tbtn, .atlas-guide, .atlas-help, .atlas-expand, .atlas-switch button, .seg button):active:not(:disabled) { transform: scale(.95); transition-duration: 110ms; transition-timing-function: var(--ease-out); }
+.opt:not(:disabled), .atlas-course { transition: transform var(--dur-spring) var(--spring), border-color .14s ease, background-color .14s ease, box-shadow .18s ease, color .14s ease; }
+.opt:active:not(:disabled), .atlas-course:active { transform: scale(.985); transition-duration: 110ms; }
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.btn, .tbtn, .opt, .atlas-course, .atlas-guide, .atlas-help, .atlas-expand, .atlas-switch button, .seg button):hover:not(:disabled) { --hl: 1; }
+  .btn:not(.plain):hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:not(.plain):hover:active:not(:disabled) { transform: scale(.95); }
+  .btn:not(.ghost):not(.plain):hover:not(:disabled) {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), inset 0 -1px 0 rgba(0, 0, 0, .16), 0 2px 4px rgba(70, 30, 78, .2), 0 12px 26px -10px rgba(103, 53, 109, .62);
+  }
+  .btn.ghost:hover:not(:disabled) { box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(24, 20, 34, .06), 0 10px 22px -12px rgba(103, 53, 109, .4); }
+  /* 文字按钮与顶栏按钮：悬停时浮出一枚玻璃胶囊 */
+  .btn.plain:hover:not(:disabled), .tbtn:hover:not(.watch):not(.ask) {
+    background: rgba(246, 241, 247, .9);
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(103, 53, 109, .08), 0 4px 12px -8px rgba(45, 32, 56, .3);
+  }
+  /* 选项卡片：光标处透出一圈品牌色微光，边缘跟着变亮 */
+  .opt:hover:not(:disabled) { box-shadow: 0 1px 2px rgba(24, 20, 34, .04), 0 10px 24px -16px rgba(45, 32, 56, .32); }
+  .opt::before, .atlas-course::before { background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(103, 53, 109, .09), transparent 70%); }
+}
+
+/* ---------- 顶栏：内容从下方滚过时透出 ---------- */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .top {
+    background: rgba(255, 255, 255, .72);
+    backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    border-bottom-color: rgba(32, 33, 39, .08);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .6);
+  }
+}
+
+/* ---------- 唤醒小证：「问小证」日常克制轻盈，思考或开启时再浮现柔和紫光 ---------- */
+.tbtn.ask {
+  border: 1px solid rgba(103, 53, 109, .2);
+  background: #fff;
+  color: var(--ink2);
+  box-shadow: var(--shadow-xs);
+}
+.tbtn.ask.on {
+  border-color: rgba(103, 53, 109, .42);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  box-shadow: 0 0 0 3px rgba(103, 53, 109, .08);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tbtn.ask:hover {
+    border-color: rgba(103, 53, 109, .38);
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+    box-shadow: 0 3px 10px -6px rgba(103, 53, 109, .32);
+  }
+}
+body:has(.drawer.chatd .thinking) .tbtn.ask {
+  border: 1.5px solid transparent;
+  background: linear-gradient(var(--brand-soft), var(--brand-soft)) padding-box, conic-gradient(from var(--aura-a), var(--aura)) border-box;
+  animation: kp-aura-spin 2.4s linear infinite;
+}
+@keyframes kp-aura-spin { to { --aura-a: 360deg; } }
+
+/* 打开问答面板：左缘亮起一道极光，扫过后留下呼吸微光；小证思考时持续流动 */
+.drawer.chatd { isolation: isolate; }
+.drawer.chatd::before, .drawer.chatd::after { content: ""; position: absolute; pointer-events: none; z-index: 5; }
+.drawer.chatd::before {
+  left: -1px; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, transparent, var(--aura), transparent);
+  background-size: 100% 300%;
+  opacity: .5; filter: saturate(1.1);
+}
+.drawer.chatd::after {
+  inset: 0; opacity: 0;
+  background: radial-gradient(120% 60% at 0% 50%, rgba(139, 74, 147, .14), transparent 60%), radial-gradient(80% 40% at 100% 0%, rgba(226, 171, 69, .12), transparent 70%);
+}
+.drawer.chatd:not(.static)::before { animation: kp-aura-flow 1.4s var(--ease-out) both; opacity: 1; }
+.drawer.chatd:not(.static)::after { animation: kp-wake 1.6s var(--ease-out) both; }
+.drawer.chatd:has(.thinking)::before { opacity: 1; width: 4px; animation: kp-aura-flow 1.6s linear infinite; box-shadow: 0 0 18px 2px rgba(139, 74, 147, .35); }
+.drawer.chatd:has(.thinking)::after { animation: kp-breathe 2.2s ease-in-out infinite; }
+@keyframes kp-aura-flow { from { background-position: 0 100%; } to { background-position: 0 0; } }
+@keyframes kp-wake { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes kp-breathe { 0%, 100% { opacity: .25; } 50% { opacity: .8; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tbtn.ask, .drawer.chatd::before, .drawer.chatd::after { animation: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .btn.ghost { background-color: #fff; }
+}
+@media print {
+  :is(.btn, .tbtn, .opt, .atlas-course)::before, .drawer.chatd::before, .drawer.chatd::after { display: none; }
+}

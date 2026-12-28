@@ -141,3 +141,73 @@ test('角色在插画加载后只运行一个动画循环，暂停和减少动�
   events.change();
   assert.equal(queue.size, 0);
 });
+
+test('从课程页返回首页时，移除左侧悬浮问小证容器且清理顶栏小图标态', () => {
+  const { A, ctx, click } = createApp();
+  const makeNode = (tag) => {
+    const classes = new Set();
+    const node = {
+      tag, parentNode: null, children: [], style: { setProperty() {} },
+      offsetParent: {}, offsetWidth: 120, offsetHeight: 140,
+      classList: {
+        add(c) { classes.add(c); },
+        remove(c) { classes.delete(c); },
+        toggle(c, on) { if (on) classes.add(c); else classes.delete(c); },
+        contains(c) { return classes.has(c); }
+      },
+      addEventListener() {}, setAttribute() {}, querySelector(sel) {
+        if (sel === '.xz-open') return openBtn;
+        if (sel === '.xz-fold') return foldBtn;
+        return null;
+      },
+      append(c) { c.parentNode = node; node.children.push(c); },
+      prepend(c) { c.parentNode = node; node.children.unshift(c); },
+      replaceChildren(c) {
+        if (c.parentNode && c.parentNode.children) c.parentNode.children = c.parentNode.children.filter(x => x !== c);
+        c.parentNode = node; node.children = [c];
+      },
+      remove() {
+        if (node.parentNode && node.parentNode.children) {
+          node.parentNode.children = node.parentNode.children.filter(x => x !== node);
+        }
+        node.parentNode = null;
+      },
+      getBoundingClientRect() { return { left: 24, top: 80, bottom: 320, width: 204, height: 240 }; }
+    };
+    return node;
+  };
+  const openBtn = makeNode('button');
+  const foldBtn = makeNode('button');
+  const workspace = makeNode('div');
+  const rail = makeNode('nav');
+  const ask = makeNode('button');
+  const homeSlot = makeNode('button');
+  const puppet = { el: makeNode('span'), pause() {}, react() {}, setMode() {} };
+  A.createPuppet = () => puppet;
+  A.updatePuppet = () => {};
+  ctx.innerWidth = 1440;
+  ctx.innerHeight = 900;
+  ctx.document.createElement = (tag) => makeNode(tag);
+  ctx.document.querySelector = (sel) => {
+    if (sel === '.rail') return A.S.stage === 'home' && !A.activeTopic() ? null : rail;
+    if (sel === '.top .tbtn.ask') return ask;
+    if (sel === '.workspace') return workspace;
+    if (sel === '.tutor-art') return A.S.stage === 'home' && !A.activeTopic() ? homeSlot : null;
+    return null;
+  };
+
+  // 进入短课页，左侧挂载浮动 dock
+  click('node', { id: 'bsans' });
+  A.companion.sync();
+  assert.equal(workspace.children.length, 1);
+  const dock = workspace.children[0];
+  assert.equal(dock.parentNode, workspace);
+
+  // 返回首页后，dock 必须从 workspace 移除，且头像回到首页插画位
+  click('home');
+  A.companion.sync();
+  assert.equal(dock.parentNode, null);
+  assert.equal(workspace.children.length, 0);
+  assert.equal(homeSlot.children.length, 1);
+  assert.equal(ask.classList.contains('xz-mini'), false);
+});

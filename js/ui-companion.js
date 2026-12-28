@@ -18,7 +18,8 @@
     actor.setAttribute('aria-hidden', 'true');
     actor.append(puppet.el);
     actor.addEventListener('pointerenter', e => {
-      if (location !== 'chat' && e.pointerType !== 'touch' && !drag && Date.now() - lastHello > 2500) hello();
+      const busyWalk = A.S.stage === 'material' && A.S.lessonIndex === 2 && (A.U.walk?.step > 0 || A.U.walk?.picked);
+      if (location !== 'chat' && !busyWalk && e.pointerType !== 'touch' && !drag && Date.now() - lastHello > 2500) hello();
     });
 
     dock = document.createElement('div');
@@ -50,7 +51,8 @@
 
   // 只有用户主动移动时才使用自由坐标，不能把恢复按钮拖出可见范围。
   function move(x, y) {
-    const top = (document.querySelector('.gbar') || document.querySelector('.top')).getBoundingClientRect().bottom;
+    const bar = document.querySelector('.gbar') || document.querySelector('.top');
+    const top = bar ? bar.getBoundingClientRect().bottom : 60;
     const left = Math.max(8, Math.min(x, window.innerWidth - dock.offsetWidth - 8));
     const down = Math.max(top + 8, Math.min(y, window.innerHeight - dock.offsetHeight - 8));
     dock.style.left = Math.round(left) + 'px';
@@ -106,10 +108,12 @@
   function learningSlot() {
     const rail = document.querySelector('.rail');
     const ask = document.querySelector('.top .tbtn.ask');
-    const bounds = rail.getBoundingClientRect();
-    // 给提问文字、底边和导航留白。横向步骤栏或低矮窗口沿用常驻的顶栏入口。
-    const size = Math.floor(Math.min(160, bounds.width - 16, window.innerHeight - bounds.bottom - 54));
-    const compact = window.innerWidth <= 820 || size < 88;
+    if (!ask) { dock.remove(); return null; }
+    const railVisible = rail && rail.offsetParent !== null && rail.getBoundingClientRect().width > 120;
+    const bounds = railVisible ? rail.getBoundingClientRect() : null;
+    // 推演页收起步骤栏或窄屏时，把小证放到宽屏外缘或顶栏入口，绝不遮挡数组和按钮。
+    const size = railVisible ? Math.floor(Math.min(148, bounds.width - 16, window.innerHeight - bounds.bottom - 54)) : 104;
+    const compact = window.innerWidth <= (railVisible ? 820 : 1220) || size < 88;
     ask.classList.toggle('xz-mini', compact && !collapsed);
     if (compact) {
       dock.remove();
@@ -118,11 +122,13 @@
       return ask;
     }
     const workspace = document.querySelector('.workspace');
+    if (!workspace) { dock.remove(); return null; }
     if (dock.parentNode !== workspace) workspace.append(dock);
     dock.style.setProperty('--xz-size', size + 'px');
     if (actor.parentNode !== open) open.prepend(actor);
     if (position) move(position.x, position.y);
-    else move(bounds.left + (bounds.width - dock.offsetWidth) / 2, bounds.bottom + 14);
+    else if (railVisible) move(bounds.left + (bounds.width - dock.offsetWidth) / 2, bounds.bottom + 14);
+    else move(18, window.innerHeight - dock.offsetHeight - 24);
     return collapsed ? null : open;
   }
 
@@ -137,18 +143,29 @@
 
   function layout() {
     let next = '';
+    const ask = document.querySelector('.top .tbtn.ask');
     if (!A.tour && A.U.drawer === 'chat') {
+      // 并排问答已打开时移除左侧悬浮入口，避免重复入口与第一个选项相碰
+      dock.remove();
+      ask?.classList.remove('xz-mini');
       const slot = document.querySelector('[data-xz-slot]');
       if (slot) {
         if (actor.parentNode !== slot) slot.replaceChildren(actor);
         next = 'chat';
       }
-    } else if (!A.tour && !A.U.drawer) {
+    } else if (!A.tour && !A.isModalDrawer?.()) {
       if (A.S.stage === 'home' && !A.activeTopic()) {
+        dock.remove();
+        ask?.classList.remove('xz-mini');
         const home = document.querySelector('.tutor-art');
-        if (actor.parentNode !== home) home.replaceChildren(actor);
-        next = 'home';
+        if (home && home.offsetParent !== null) {
+          if (actor.parentNode !== home) home.replaceChildren(actor);
+          next = 'home';
+        }
       } else if (learningSlot()) next = 'learning';
+    } else {
+      dock.remove();
+      ask?.classList.remove('xz-mini');
     }
     location = next;
     pauseIfHidden();

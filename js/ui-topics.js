@@ -37,6 +37,7 @@
   function open(id) {
     if (id === 'bsearch') {
       if (A.S.started) A.acts.resume();
+      else if (A.profile().entry?.bsearch && A.acts.pickEntry) A.acts.pickEntry({ entry: A.profile().entry.bsearch });
       else A.go('material');
       return;
     }
@@ -134,7 +135,7 @@
     if (p.history.length > 60) p.history.shift();
     if (complete(p)) {
       p.result = p.answers.slice();
-      if (questions.every((item,i) => Q.correct(item,p.result[i]))) p.passed = true;
+      if (questions.every((item,i) => Q.correct(item,p.result[i]))) { p.passed = true; A.U.stamp = true; }
     }
     A._focus = '.topic-feedback';
   };
@@ -181,10 +182,11 @@
 
   A.topicRail = () => {
     const p = A.topicProgress();
-    return `<nav class="rail topic-rail" aria-label="学习步骤"><div class="rail-t">学习步骤</div><ol>
+    return `<nav class="rail topic-rail" aria-label="学习步骤"><div class="rail-t">短课速览 · 3 步</div><ol>
       ${steps.map((s,i) => `<li class="${p.page === i ? 'cur' : i < p.page ? 'done' : ''}">
         <button data-act="topicPage" data-page="${i}" ${i === 2 && !p.result ? 'disabled' : ''} ${p.page === i ? 'aria-current="step"' : ''}><span class="no">${i + 1}</span>${s}</button></li>`).join('')}
-      </ol><button class="rail-back" data-act="home">${A.icon('back',14)}返回知识地图</button></nav>`;
+      </ol><div class="rail-flagship"><p>想体验完整 8 步诊断闭环？</p><button data-act="topicOpen" data-id="bsearch">前往「二分查找」${A.icon('arrow', 13)}</button></div>
+      <button class="rail-back" data-act="home">${A.icon('back',14)}返回知识地图</button></nav>`;
   };
 
   // 可操作的互质示例，结果由最大公约数计算，φ(1) 也为 1。
@@ -215,7 +217,7 @@
     const finished = complete(p);
     const label = finished ? '查看学习报告' : p.answers.length || p.draft != null ?
       '继续练习' : p.previous?.answers.length ? '试试新题' : '开始练习';
-    return `<article class="topic-read">
+    return `<article class="card topic-read">
       <p class="topic-intro">${esc(lesson.intro)}</p>
       ${n.id === 'euler' ? eulerDemo() : ''}
       <section class="topic-example">
@@ -223,7 +225,7 @@
         <ol>${lesson.steps.map((line,i) => `<li><span>${i+1}</span>${esc(line)}</li>`).join('')}</ol>
       </section>
       <p class="topic-tip"><b>留意</b>${esc(lesson.tip)}</p>
-      <details class="fold"><summary>查看伪代码</summary><div class="fold-b"><pre><code>${esc(lesson.code)}</code></pre></div></details>
+      <details class="fold topic-code-fold"><summary>查看核心代码（C++）</summary><div class="fold-b"><div class="code-card"><div class="code-card-h"><span>C++ · 核心模板</span><span class="faint">含思路注释</span></div><pre><code>${esc(lesson.code)}</code></pre></div></div></details>
       <div class="actions">${pageBtn(finished ? 2 : 1,label + A.icon('arrow',16))}
         ${pre ? `<span class="topic-pre">复习相关知识${pre}</span>` : ''}</div>
     </article>`;
@@ -252,7 +254,9 @@
     const count = questions.filter((q,i) => Q.correct(q,p.result[i])).length;
     const next = catalog[catalog.indexOf(n)+1];
     const retrying = !complete(p);
-    return `<section class="card topic-report">
+    const sealed = !retrying && count === total;
+    return `<section class="card topic-report${sealed ? ' is-sealed' : ''}">
+      ${sealed ? `<span class="stamp sm${A.U.stamp ? ' drop' : ''}">已<br>完成</span>` : ''}
       <h2>${retrying ? '上次学习报告' : '学习报告'}<span>答对 ${count} / ${total} 题</span></h2>
       <p>${count === total ? '本节练习全部答对。' : '建议重练　' + questions.filter((q,i) => !Q.correct(q,p.result[i])).map(q => esc(q.type)).join('、')}</p>
       <div class="actions">
@@ -276,7 +280,7 @@
   A.views.topic = () => {
     const n = A.activeTopic(), lesson = A.topics[n.id], p = progress(n.id);
     const view = p.page === 0 ? reading(n,lesson,p) : p.page === 1 ? practice(p) : review(p,n);
-    return A.courseTitle(n.name) + view;
+    return `<div class="page-h topic-h"><span class="eyebrow">${esc(n.chapter.name)} · 3 步速览短课</span>${A.courseTitle(n.name)}</div>` + view;
   };
   const recorded = () => catalog.filter(n => progress(n.id)?.history.length);
   A.topicRecordCount = () => recorded().reduce((total,n) => total + progress(n.id).history.length, 0);

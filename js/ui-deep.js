@@ -12,7 +12,8 @@
   const RAPID_EXPLAIN = { q1: '二分的前提是存在一条分界线：一侧全部满足某个性质，另一侧全部不满足。与数据量、是否有重复、长度奇偶无关。',
     q2: '中点依次是 2、4、3，区间从 [0, 5] 缩到 [3, 5]、[3, 4]、[3, 3]。下标 4 也对应 3，但不是第一个。',
     q3: '区间只剩两个数时，(l + r) / 2 向下取整等于 l。执行 l = mid 后区间不变，循环无法结束。加 1 使 mid 向上取整。',
-    q4: '查找 6 时会停在下标 2，对应的值是 7，并没有命中。若 x 大于所有数，l 停在最后一位。否则 l 停在第一个 ≥ x 的位置。两种情况都要再检查 q[l] == x。' };
+    q4: '查找 6 时会停在下标 2，对应的值是 7，并没有命中。若 x 大于所有数，l 停在最后一位。否则 l 停在第一个 ≥ x 的位置。两种情况都要再检查 q[l] == x。',
+    q5: '每次折半直接排除一半版本：2 048 个版本查 1 次就缩成 1 024 个，后面最多再查 10 次，一共 11 次。' };
 
   /* ---------- 构造反例 ---------- */
   const parse = () => { const c = A.U.counter; const qs = (A.U.ins.cq || '').trim(), xs = (A.U.ins.cx || '').trim();
@@ -28,10 +29,32 @@
   A.acts.ctry = () => { const c = A.U.counter, T = cur(); const t = parse(); if (typeof t === 'string') { c.err = t; return; }
     if (c.tries.length >= 3) return; c.tries.push(t); A._focus = '.tries li:last-child'; };
   const counter = (T) => { const c = A.U.counter, task = D.CODE[T.codeTask]; const rs = c.tries.map((t) => tryRun(T, t)); const found = rs.some((r) => r.verdict === 'TLE'); const over = found || c.tries.length >= 3;
+    const isDiagAct4 = A.tour?.mode === 'diag' && A.tour.index === 3;
+    const beat = isDiagAct4 ? (A.tour.beat || 0) : 99;
+    const renderTrace = (r) => {
+      if (!isDiagAct4) return A.traceBox(r);
+      // 仅在 75 秒诊断演示第 4 幕按 2s/2s/2s/2s 分段揭晓：复用两格数组画面，原例 q = [1, 2], x = 1
+      const twoCells = `<div class="cells fit-grid mini" style="--n:2;margin-top:8px">
+        <div class="cell mid${beat >= 2 ? ' warn-cell' : ''}"><div class="p"><span class="ptr ptr-lr">l</span><span class="ptr ptr-mid${beat >= 2 ? ' ptr-coincide' : ''}">mid</span></div><div class="v">1</div><div class="i">0</div></div>
+        <div class="cell"><div class="p"><span class="ptr ptr-lr">r</span></div><div class="v">2</div><div class="i">1</div></div>
+      </div>`;
+      const row1 = `<tr class="${beat === 0 ? 'focus-row' : 'stuck tour-stuck'}"><td>1</td><td>0</td><td>1</td><td>0</td><td>${beat >= 2 ? 'q[0] ≤ 1 → l = mid = 0' : 'mid = (0 + 1) &gt;&gt; 1 = 0'}</td></tr>`;
+      const row2 = beat >= 1 ? `<tr class="stuck tour-stuck"><td>2 <small>同区间</small></td><td>0</td><td>1</td><td>0</td><td>${beat >= 2 ? 'l = mid = 0（l 与 mid 重合）' : '区间仍是 [0, 1]'}</td></tr>` : '';
+      const say = beat === 0 ? '第 1 轮：q = [1, 2]、x = 1，向下取整得到 mid = 0。'
+        : beat === 1 ? '第 2 轮区间仍然是 [0, 1]！哪一端没有移动？'
+        : beat === 2 ? 'mid 和 l 重合在下标 0，执行 l = mid 后左端点原地踏步。'
+        : '原因：l = mid 配合向下取整时，两数区间 [0, 1] 不会缩小，需要 +1 向上取整。';
+      return `<div class="tracebox"><div class="tb-h">执行过程 · <span class="mono">${esc(r.show)}</span>${beat >= 1 ? '<span class="tag gold" style="margin-left:8px">连续两轮停在 [0, 1]</span>' : ''}</div>
+        ${twoCells}
+        <table class="trace"><thead><tr><th>轮次</th><th>l</th><th>r</th><th>mid</th><th>本轮状态</th></tr></thead><tbody>${row1}${row2}</tbody></table>
+        <p class="tb-say">${esc(say)}</p></div>`;
+    };
+    const showWhy = over && (!isDiagAct4 || beat >= 3);
     return `<p class="stem">${T.prompt}</p>${A.codeBlock(key(T), task, { disabled: true, value: task.initial })}
       <p class="muted small" style="margin-top:8px">样例 <span class="mono">${task.fmt(T.sample)}</span> 能正常结束，输出 0。请换一组数试试。</p>
-      ${rs.length ? `<ul class="tries">${rs.map((r, i) => `<li class="${r.verdict === 'TLE' ? 'hit' : ''}"><div class="try-h"><b>第 ${i + 1} 次</b><span class="mono">${esc(r.show)}</span><span class="sp"></span>${r.verdict === 'TLE' ? '<span class="tag green">程序陷入死循环</span>' : `<span class="tag">正常结束，输出 ${r.out}</span>`}</div>${r.verdict === 'TLE' ? A.traceBox(r) : ''}</li>`).join('')}</ul>` : ''}
-      ${over ? `${found ? '' : '<p class="warn">3 次都正常结束了。试着判断什么情况会让程序一直运行。</p>'}<h3 style="margin-top:20px">${T.whyStem}</h3>${A.mcq(key(T), T.whyOptions)}`
+      ${rs.length ? `<ul class="tries">${rs.map((r, i) => `<li class="${r.verdict === 'TLE' ? 'hit' : ''}"><div class="try-h"><b>第 ${i + 1} 次</b><span class="mono">${esc(r.show)}</span><span class="sp"></span>${r.verdict === 'TLE' ? (beat >= 1 ? '<span class="tag green">程序陷入死循环</span>' : '<span class="tag blue">执行第 1 轮</span>') : `<span class="tag">正常结束，输出 ${r.out}</span>`}</div>${r.verdict === 'TLE' ? renderTrace(r) : ''}</li>`).join('')}</ul>` : ''}
+      ${showWhy ? `${found ? '' : '<p class="warn">3 次都正常结束了。试着判断什么情况会让程序一直运行。</p>'}<h3 style="margin-top:20px">${T.whyStem}</h3>${A.mcq(key(T), T.whyOptions)}`
+        : over ? ''
         : `<div class="cin"><label>数组 q<input class="in mono" data-in="cq" data-enter="ctry" placeholder="从小到大，如 1, 5, 9" value="${esc(A.U.ins.cq || '')}"></label><label>x<input class="in mono" data-in="cx" data-enter="ctry" placeholder="例如 1" value="${esc(A.U.ins.cx || '')}"></label>
           <button class="btn dark" data-act="ctry">${A.icon('play', 15)}运行</button></div>${c.err ? `<p class="warn">${c.err}</p>` : ''}<p class="faint small" style="margin-top:8px">还可运行 ${3 - c.tries.length} 次。数组最多填 8 个数。</p>`}`; };
 
@@ -47,7 +70,30 @@
     else { const st = T.kind === 'code' ? A.U.code[k] : A.U.src[k]; const cur0 = T.kind === 'code' ? JSON.stringify(st.ch) : st.code; const lastRun = st.runs[st.runs.length - 1];
       if (!st.runs.length || (T.kind === 'code' ? JSON.stringify(lastRun) : lastRun) !== cur0) { if (!judgeNow(T)) return A.toast(T.kind === 'code' ? '请先填完所有空' : '请先编写代码'); }
       p = { runs: st.runs.slice() }; }
-    K.deepSubmit(S, T.id, p); A.U.deepRes = T.id; A.U.amb = {}; A._top = true; };
+    K.deepSubmit(S, T.id, p); A.U.deepRes = T.id; A.U.amb = {}; A._top = true;
+    if (T.kind === 'text' && A.evalApi && S.persona === 'me') {
+      const rec = S.deep.results[T.id];
+      const ev = S.evidence.find((e) => e.id === rec.ev);
+      rec.grading = true;
+      A.evalApi({ kind: 'rubric', taskId: T.id, answer: p.text }).then((res) => {
+        if (A.S !== S || S.deep.results[T.id] !== rec) return;
+        rec.grading = false;
+        if (res && res.source === 'llm' && Array.isArray(res.hits)) {
+          rec.ok = res.ok;
+          rec.analysis.hits = res.hits;
+          rec.analysis.feedback = res.feedback || '';
+          rec.analysis.source = 'llm';
+          if (ev) {
+            ev.ok = res.ok;
+            ev.note = `语义核对覆盖了 ${res.hits.length} / ${T.rubric.length} 个核心要点`;
+          }
+          if (S.deep.done) S.snaps.deep = K.diagnose(S);
+          A.save();
+        }
+        if (A.S.stage === 'deep') A.render();
+      });
+    }
+  };
   A.acts.dskip = () => { const T = cur(); K.deepSubmit(A.S, T.id, { skip: true }); A.U.deepRes = T.id; A.U.amb = {}; A._top = true; };
   A.acts.dnext = () => { A.U.deepRes = null; A._top = true; };
 
@@ -57,19 +103,30 @@
     if (T.kind === 'mcq') return `<p class="stem">${T.stem}</p>${A.mcq(k, T.options)}`;
     if (T.kind === 'counter') return counter(T);
     const code = T.kind === 'code'; const task = code ? D.CODE[T.codeTask] : D.PROG[T.prog]; const st = code ? A.cst(k, task) : A.sst(k, task);
+    const hasTle = st.last && !st.last.allAC && st.last.results?.some((r) => r.verdict === 'TLE');
+    const reviewBtn = st.last && !st.last.allAC ? `<button class="btn plain sm" data-act="reviewLesson" data-sec="${hasTle || T.id === 'variant' ? 4 : 5}" data-preset="${hasTle ? 'twoElem' : T.id === 'fix' ? 'notFound' : ''}">回看对应讲解（保留草稿）</button>` : '';
+    let runHint = `已运行 ${st.runs.length} 次，次数计入评估`;
+    if (!code) {
+      const judged = st.runs.map((c) => K.judgeSrc(task, c));
+      const ceRuns = judged.filter((j) => j && j.ce).length;
+      const logicRuns = judged.filter((j) => j && !j.ce).length;
+      runHint = `已有效运行 ${logicRuns} 次${ceRuns ? `（另有 ${ceRuns} 次语法/编译错误，不计入算法评估）` : '（语法/编译错误不计入扣分）'}`;
+    }
     return `<p class="stem">${task.statement}</p>${code ? A.codeBlock(k, task) : A.editor(k, task)}
-      <div class="runbar"><button class="btn dark" data-act="drun">${A.icon('play', 15)}运行测试</button><span class="cnt">已运行 ${st.runs.length} 次，次数计入评估</span></div>${A.judgeTable(st.last, { trace: true })}`; };
+      <div class="runbar"><button class="btn dark" data-act="drun">${A.icon('play', 15)}运行测试</button><span class="cnt">${runHint}</span>${reviewBtn}</div>${A.judgeTable(st.last, { trace: true })}`; };
 
   /* ---------- 单题结果 ---------- */
+  const DEEP_REVIEW = { explain: [1, '', '回看分界线条件'], followup: [4, 'twoElem', '用两个数再看一次'], counter: [4, 'twoElem', '用两个数再看一次'], complexity: [6, '', '回看折半效率'], fix: [4, 'twoElem', '回看边界与取整'], variant: [4, '', '回看两种边界对照'] };
   const resultOf = (T) => { const S = A.S, r = S.deep.results[T.id], ev = S.evidence.find((e) => e.id === r.ev), an = r.analysis; let extra = '';
     if (r.ok === null) extra = T.kind === 'text' ? `<p>作答要点</p><ul class="sumlist">${T.rubric.map((x) => `<li>${A.icon('book', 15)}<span>${x.name}</span></li>`).join('')}</ul>` : '';
-    else if (T.kind === 'text') extra = `<ul class="checks">${T.rubric.map((x) => `<li>${A.mark(an.hits.includes(x.id) ? 1 : 0)}<span>${x.name}</span></li>`).join('')}</ul><p class="faint small" style="margin-top:10px">演示版按关键词匹配以上要点。</p>`;
+    else if (T.kind === 'text') extra = `<ul class="checks">${T.rubric.map((x) => `<li>${A.mark(an.hits.includes(x.id) ? 1 : 0)}<span>${x.name}</span></li>`).join('')}</ul>${r.grading ? '<p class="faint small" style="margin-top:10px">正在结合语义核对你的解释要点…</p>' : an.feedback ? `<p class="muted" style="margin-top:10px">${esc(an.feedback)}</p><p class="faint small" style="margin-top:4px">已完成语义要点核对，等级仍由确定性规则计算。</p>` : '<p class="faint small" style="margin-top:10px">已按核心知识点要点核对作答。</p>'}`;
     else if (T.kind === 'mcq') extra = `<p>你的选择：${A.U.pick[key(T)] || '—'}　正确答案：${T.answer}</p>`;
     else if (T.kind === 'counter') extra = `<ul class="checks"><li>${A.mark(an.found >= 0 ? 1 : 0)}<span>${an.found >= 0 ? `第 ${an.found + 1} 次尝试构造出了反例` : '没有构造出反例'}</span></li><li>${A.mark(an.why ? 1 : 0)}<span>${an.why ? '原因判断正确' : `原因判断错误，正确答案是 ${T.whyAnswer}`}</span></li></ul>`;
     else { const st = T.kind === 'code' ? A.U.code[key(T)] : A.U.src[key(T)]; extra = st && st.last ? A.judgeTable(st.last, { brief: an.passAt >= 0, trace: true }) : ''; }
+    const rv = r.ok !== 1 && r.ok !== null ? DEEP_REVIEW[T.id] : null;
     return `<section class="card"><div class="res-h">${A.mark(r.ok)}<h2>${r.ok === null ? '已跳过' : r.ok === 1 ? '本题完成' : r.ok === 0.5 ? '本题部分完成' : '本题未完成'}</h2><span class="sp"></span>${A.evchips([r.ev])}</div>
       ${r.ok !== null && ['src', 'code'].includes(T.kind) ? `<p class="muted">${esc(ev.note)}</p>` : ''}${extra}${EXPLAIN[T.id] && r.ok !== 1 ? `<div class="explain"><div class="ex-h">${A.mode('ref')}<b>解析</b></div><p>${EXPLAIN[T.id]}</p></div>` : ''}
-      <div class="actions"><button class="btn" data-act="dnext">${S.deep.done ? '查看评估结果' : '下一题'}${A.icon('arrow', 16)}</button></div></section>`; };
+      <div class="actions">${rv ? `<button class="btn ghost" data-act="reviewLesson" data-sec="${rv[0]}" data-preset="${rv[1]}">${rv[2]}</button>` : ''}<button class="btn" data-act="dnext">${S.deep.done ? '查看评估结果' : '下一题'}${A.icon('arrow', 16)}</button></div></section>`; };
 
   /* ---------- 完成页 ---------- */
   const done = (S) => {

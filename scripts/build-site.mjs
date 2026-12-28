@@ -8,7 +8,7 @@ const groups = new Map([
   ['', ['index.html', 'logo.svg', '小证动作演示.html', '新旧版对比.html', '知证-75秒演示.mp4']],
   ['css', [
     'ai', 'atlas-search', 'atlas', 'base', 'companion', 'flow', 'home', 'lessons',
-    'quiz', 'shell', 'task', 'topics', 'tour',
+    'material', 'quiz', 'shell', 'task', 'topics', 'tour',
   ].map(name => name + '.css')],
   ['js', [
     'atlas-search', 'atlas-view', 'atlas', 'challenges-basic', 'challenges-graph',
@@ -20,9 +20,8 @@ const groups = new Map([
   ].map(name => name + '.js')],
   ['assets', ['atlas-portrait.webp', 'atlas.webp', 'xiaozheng.png']],
   ['体验记录', [
-    '01-home-before.jpg', '13-atlas.jpg',
-    ...['02-lesson', '03-rapid', '04-result', '05-path', '06-loop', '07-report']
-      .flatMap(step => [step + '-before.jpg', step + '-after.jpg']),
+    ...['01', '02', '03', '04', '05', '06', '07', '08']
+      .flatMap(step => [`compare-${step}-old.jpg`, `compare-${step}-new.jpg`]),
   ]],
 ]);
 

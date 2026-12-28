@@ -37,8 +37,8 @@ test('部分跳题的正确率只按实际作答计算，跳题仍有记录', ()
   click('start', { to: 'rapid' });
   click('pick', { key: 'rapid', v: 'B' });
   click('rnext');
-  for (let i = 0; i < 3; i++) click('rskip');
-  assert.equal(A.S.evidence.length, 4);
+  for (let i = 0; i < 4; i++) click('rskip');
+  assert.equal(A.S.evidence.length, 5);
   assert.ok(A.views.state().html.includes('答对 1 / 1'));
 });
 
@@ -53,8 +53,8 @@ test('第 4 题在本题内即可回看引用的代码，不用来回翻题', ()
 test('全部跳过时不冒充零分，也不把进阶跳过说成确认了能力', () => {
   const { A, click } = createApp();
   click('start', { to: 'rapid' });
-  for (let i = 0; i < 4; i++) click('rskip');
-  assert.ok(!A.views.state().html.includes('答对 0 / 4'));
+  for (let i = 0; i < A.D.RAPID.length; i++) click('rskip');
+  assert.ok(!A.views.state().html.includes('答对 0 / 5'));
   click('start', { to: 'deep' });
   for (let i = 0; i < 3; i++) {
     click('dskip');
@@ -87,10 +87,11 @@ test('跳过辅导时记录决定并直接进入独立检测', () => {
   assert.equal(A.S.verify.status, null);
 });
 
-test('二分四道基础题的答案位置各不相同，推演、评估和逐题回顾一致', () => {
+test('二分五道基础题覆盖全部四个核心维度，推演、评估和逐题回顾一致', () => {
   const { A, app, click } = createApp();
   click('start', { to:'rapid' });
-  assert.deepEqual(Array.from(A.D.RAPID, q => q.answer), ['B','D','C','A']);
+  assert.deepEqual(Array.from(A.D.RAPID, q => q.answer), ['B','D','C','A','B']);
+  assert.deepEqual([...new Set(A.D.RAPID.map(q => q.dim))].sort(), ['code','complexity','concept','reasoning']);
   for (const q of A.D.RAPID) {
     assert.ok(app.innerHTML.includes(A.esc(q.stem)));
     if (q.rows) assert.ok(app.innerHTML.includes('quiz-matrix'));
@@ -100,7 +101,7 @@ test('二分四道基础题的答案位置各不相同，推演、评估和逐�
     click('rnext');
   }
   assert.equal(A.S.stage,'state');
-  assert.ok(app.innerHTML.includes('答对 4 / 4'));
+  assert.ok(app.innerHTML.includes('答对 5 / 5'));
   for (const [i,ev] of A.S.evidence.entries()) {
     assert.equal(ev.ok, 1);
     assert.equal(ev.note,'选择 ' + A.D.RAPID[i].answer);
@@ -118,7 +119,7 @@ test('旧存档的二分草稿按新位置恢复一次，原有已提交的评�
     for (let i=0; i<2; ++i) {
       const { A:current } = createApp(map);
       assert.equal(JSON.stringify(current.S.evidence), saved);
-      for (const q of current.D.RAPID) {
+      for (const q of current.D.RAPID.slice(0, 4)) {
         assert.equal(current.S.rapid.ans[q.id].first, q.answer);
         assert.equal(current.S.rapid.ans[q.id].final, q.answer);
       }
@@ -126,4 +127,45 @@ test('旧存档的二分草稿按新位置恢复一次，原有已提交的评�
       current.save();
     }
   }
+});
+
+test('P0-1：二分查找各小节统一使用超时报错版本主线，且分巧克力乘法防溢出', () => {
+  const { A, app, click } = createApp();
+  click('start', { to: 'material' });
+  assert.equal(A.lesson.parts.length, 8);
+  for (let i = 0; i < A.lesson.parts.length; i++) {
+    click('sec', { i: String(i) });
+    assert.doesNotMatch(app.innerHTML, /60 分|达标者|1,024 人|2,048 人|及格成绩/, `第 ${i + 1} 节存在残留旧例子文案`);
+  }
+  const star5Blanks = A.D.CODE.star5.blanks.cnt.map((x) => x[1]).join(' ');
+  assert.ok(star5Blanks.includes('1LL * (h[i] / mid) * (w[i] / mid)'));
+});
+
+test('P0-2 & P0-3b：独立检测已通过题自动封章免重做，编程题支持试跑公开样例', () => {
+  const { A, app, click } = createApp();
+  A.S = A.K.newSession('me');
+  A.K.rapidFinish(A.S);
+  for (const id of A.S.deep.plan.tasks) A.K.deepSubmit(A.S, id, { skip: true });
+  A.K.go(A.S, 'support');
+  A.K.supportDone(A.S);
+  A.go('verify');
+  A.render();
+  // 先试跑公开样例（正确代码）
+  A.sst('vprog', A.D.PROG.vprog).code = A.D.PROG.vprog.sampleOk;
+  click('vsample');
+  assert.ok(app.innerHTML.includes('vsample-box'));
+  assert.ok(app.innerHTML.includes('1 组公开样例试跑结果'));
+  // 第 1 轮交卷：vcode、v3、vprog 通过，v2 答错
+  A.K.verifySubmit(A.S, { ...A.D.PERSONAS.D.script.verify, v2: 'A' });
+  A.render();
+  assert.ok(app.innerHTML.includes('复验剩余 1 题'));
+  // 点击增量复验：3 题锁定为已封章，只开放第 2 题
+  click('vredo');
+  assert.equal((app.innerHTML.match(/q-locked/g) || []).length, 3);
+  assert.equal((app.innerHTML.match(/class="sealed"/g) || []).length, 3);
+  assert.ok(app.innerHTML.includes('增量复验 · 只需完成剩余 1 题'));
+  click('pick', { key: 'v2', v: 'B' });
+  click('vsub');
+  assert.equal(A.S.verify.status, 'pass');
+  assert.equal(A.K.diagnose(A.S).coreSealed, true);
 });

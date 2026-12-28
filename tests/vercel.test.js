@@ -44,3 +44,34 @@ test('Vercel 使用同源函数接收真实请求流和已解析的 JSON，静�
   assert.equal((await invoke(primary,'POST',{...q,stage:'verify'}))[0],403);
   assert.equal(stub.mock.callCount(),2);
 });
+
+test('Vercel /api/evaluate 复用同源校验并支持真实语义评分', async t => {
+  const primary = 'class.vercel.app';
+  const values = { VERCEL_PROJECT_PRODUCTION_URL: primary, LLM_API_KEY: 'test-only-key', LLM_BASE_URL: 'https://api.openai.com/v1', LLM_MODEL: 'gpt-4o-mini' };
+  for (const [key, value] of Object.entries(values)) {
+    const before = process.env[key];
+    process.env[key] = value;
+    t.after(() => { if (before === undefined) delete process.env[key]; else process.env[key] = before; });
+  }
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    choices: [{ message: { content: '{"hits":["p1"],"feedback":"说明了单调分界前提，再补一句排除另一半的原因。"}' } }]
+  }));
+  const { default: evalHandler } = await import('../api/evaluate.mjs');
+  const body = { kind: 'rubric', taskId: 'explain', answer: '只要数组有单调分界线就能做。' };
+  const req = Readable.from([Buffer.from(JSON.stringify(body))]);
+  req.url = '/api/evaluate';
+  req.method = 'POST';
+  req.headers = { host: primary, origin: 'https://' + primary, 'content-type': 'application/json' };
+  const out = [];
+  const res = new Writable({ write(b, _enc, cb) { out.push(b); cb(); } });
+  res.setHeader = () => {};
+  res.writeHead = code => { res.statusCode = code; };
+  const done = once(res, 'finish');
+  await evalHandler(req, res);
+  await done;
+  assert.equal(res.statusCode, 200);
+  const data = JSON.parse(Buffer.concat(out).toString());
+  assert.deepEqual(data.hits, ['p1']);
+  assert.equal(data.ok, 0.5);
+  assert.equal(data.source, 'llm');
+});

@@ -3,210 +3,725 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>知证 · 二分查找新旧版对比</title>
-<link rel="icon" type="image/svg+xml" href="logo.svg">
+<title>知证 KnowProof · 新旧版实图对比与需求交付对照</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=2">
 <style>
-  :root { --ink:#262329; --muted:#69656e; --line:#e2dfe4; --accent:#713775; }
-  * { box-sizing:border-box }
-  body,figure,h1,p { margin:0 }
-  body { color:var(--ink); background:#fff; font:16px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif; -webkit-text-size-adjust:100% }
-  a,button { color:inherit; font:inherit; text-decoration:none }
-  button { border:0; padding:0; background:none; cursor:pointer }
-  button:disabled { color:#b5b1b9; cursor:default }
-  a:hover,button:enabled:hover,[aria-pressed=true] { color:var(--accent) }
-  :focus-visible { outline:2px solid var(--accent); outline-offset:3px }
-  .wrap { width:93%; max-width:1840px; margin-inline:auto }
-  header { border-bottom:1px solid var(--line) }
-  .bar,.brand,.links,.steps,.heading,.pager,.notes,.tools,.versions { display:flex; align-items:center }
-  .bar,.heading,.steps,.notes { justify-content:space-between }
-  .bar { min-height:clamp(60px,8vh,80px); gap:16px }
-  .brand { gap:10px; white-space:nowrap }
-  .brand b,h1 { font-family:"Songti SC","Noto Serif SC","STSong",serif }
-  .brand b { font-size:21px; letter-spacing:.08em }
-  .brand span { margin-left:8px; border-left:1px solid var(--line); padding-left:18px; font-size:15px; color:var(--muted) }
-  .links { gap:clamp(16px,2.4vw,40px); font-size:15px }
-  .links a { padding:10px 0 }
-  .links a:last-child { color:var(--accent); font-weight:600 }
-  .steps { gap:10px; border-bottom:1px solid var(--line) }
-  .steps button { min-height:clamp(56px,8vh,76px); color:var(--muted); white-space:nowrap; font-size:clamp(15px,1.3vw,21px); border-bottom:2px solid transparent; margin-bottom:-1px }
-  .steps button[aria-pressed=true],.versions button[aria-pressed=true] { color:var(--accent); border-bottom-color:currentColor; font-weight:650 }
-  .steps span { margin-right:8px; font-size:.82em; font-variant-numeric:tabular-nums }
-  .heading { padding:clamp(20px,4vh,56px) 0; gap:20px }
-  h1 { font-size:clamp(26px,2.6vw,50px); line-height:1.3; text-wrap:balance }
-  .pager { gap:clamp(14px,1.65vw,30px); flex:none; font-size:clamp(15px,1.2vw,19px) }
-  .pager button { min-width:44px; min-height:44px; display:flex; align-items:center; gap:6px }
-  .pager svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
-  .pager output { color:var(--muted); font-variant-numeric:tabular-nums }
-  .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(20px,2.2vw,44px) }
-  .shot { display:block; width:100%; border:1px solid var(--line); cursor:zoom-in }
-  .shot:hover { border-color:var(--accent) }
-  .shot img { display:block; width:100%; height:auto; aspect-ratio:16/9 }
-  figcaption { display:flex; gap:.85em; align-items:baseline; margin-top:clamp(12px,2.3vh,26px); font-size:clamp(17px,1.42vw,26px); line-height:1.6 }
-  figcaption b { flex:none }
-  figure:last-child b { color:var(--accent) }
-  .notes { margin-top:clamp(20px,4vh,56px); border-top:1px solid var(--line); padding:16px 0 20px; gap:12px; color:var(--muted); font-size:clamp(13px,1.05vw,17px) }
-  dialog { width:100%; height:100%; max-width:none; max-height:none; border:0; padding:0; color:inherit; background:#fff }
-  dialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) }
-  body:has(dialog[open]) { overflow:hidden }
-  .tools { border-bottom:1px solid var(--line); gap:24px; padding:0 2vw }
-  .tools strong { margin-right:auto }
-  .versions { gap:18px; white-space:nowrap }
-  .versions button { min-height:50px; border-bottom:2px solid transparent }
-  .tools form { display:flex }
-  .close { min-width:44px; min-height:44px; font-size:28px; line-height:1 }
-  .pan { overflow:auto; overscroll-behavior:contain }
-  .pan button { width:100%; height:100%; display:block; cursor:zoom-in }
-  .pan button:focus-visible { outline-offset:-3px }
-  .pan img { width:100%; height:100%; object-fit:contain; display:block }
-  .pan.zoom button { width:max(1280px,140%); height:auto; cursor:zoom-out }
-  .pan.zoom img { height:auto }
-  @media (max-height:680px) and (min-width:761px) {
-    .bar,.steps button { min-height:48px }
-    .heading { padding:14px 0 }
-    figcaption { margin-top:10px }
-    .notes { margin-top:15px; padding:10px 0 }
-    main.wrap { max-width:max(880px,calc(360vh - 860px)) }
+  :root {
+    --ink: #262329;
+    --ink2: #4b4652;
+    --muted: #69656e;
+    --line: #e4e0e8;
+    --line2: #f1eef4;
+    --bg: #ffffff;
+    --surface: #faf8fc;
+    --accent: #713775;
+    --accent-soft: #f5eef7;
+    --accent-bd: #decbe3;
+    --old-bg: #f4f3f6;
+    --old-ink: #5a5561;
+    --ok: #1b6e4b;
+    --ok-soft: #edf7f1;
+    --radius: 12px;
   }
-  @media (max-width:960px) {
-    .steps span,.brand .topic { display:none }
-    .heading { gap:10px }
-    .pager { gap:5px }
-    .pager button { justify-content:center }
-    .pager button span { display:none }
+  * { box-sizing: border-box; }
+  body, figure, h1, h2, h3, p, ul { margin: 0; }
+  body {
+    color: var(--ink);
+    background: var(--bg);
+    font: 15px/1.6 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
   }
-  @media (max-width:760px) {
-    .wrap { width:calc(100% - 32px) }
-    .bar,.brand { gap:6px }
-    .brand img { width:28px; height:28px }
-    .brand b { font-size:18px }
-    .brand span { padding:0; border:0; margin:0; font-size:13px }
-    .links { gap:14px; font-size:13px }
-    .links .long,.keys { display:none }
-    .steps { justify-content:flex-start; flex-wrap:wrap; gap:0 }
-    .steps button { width:25%; font-size:14px; min-height:44px }
-    .steps button:focus-visible { outline-offset:-2px }
-    .heading { padding:17px 0; min-height:88px }
-    h1 { font-size:22px }
-    .pager { gap:0 }
-    .pager output { display:none }
-    .pair { grid-template-columns:1fr; gap:22px }
-    figcaption { margin-top:9px; font-size:16px; gap:10px }
-    .notes { margin-top:20px; padding:12px 0; flex-wrap:wrap; gap:3px 12px }
-    .tools { gap:10px; font-size:14px }
-    .versions { gap:12px }
+  a, button { color: inherit; font: inherit; text-decoration: none; }
+  button { border: 0; padding: 0; background: none; cursor: pointer; }
+  button:disabled { color: #b8b3be; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .wrap { width: min(94%, 1680px); margin-inline: auto; }
+
+  /* 顶栏 */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, .94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
   }
-  @media (max-width:370px) {
-    .links { gap:10px }
-    .brand b { display:none }
-    .steps button { font-size:13px }
-    .tools { gap:6px }
+  .bar, .brand, .links, .view-switch, .steps, .heading, .pager, .notes, .tools, .versions, .fig-head {
+    display: flex;
+    align-items: center;
+  }
+  .bar, .heading, .notes, .fig-head { justify-content: space-between; }
+  .bar { min-height: 64px; gap: 16px; }
+  .brand { gap: 10px; white-space: nowrap; }
+  .brand b, h1, h2 { font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif; }
+  .brand b { font-size: 20px; letter-spacing: .06em; }
+  .brand .sub {
+    margin-left: 6px;
+    border-left: 1px solid var(--line);
+    padding-left: 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .bar-right { display: flex; align-items: center; gap: 18px; }
+  .view-switch {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .view-switch button {
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--muted);
+    transition: background .18s, color .18s;
+  }
+  .view-switch button[aria-pressed="true"] {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .links { gap: 20px; font-size: 14px; white-space: nowrap; }
+  .links a { padding: 8px 0; color: var(--ink2); }
+  .links a:hover { color: var(--accent); }
+  .links a.primary { color: var(--accent); font-weight: 600; }
+
+  /* 步骤导航 */
+  .steps {
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+  .steps button {
+    flex: 1 0 auto;
+    min-height: 54px;
+    padding: 0 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    font-size: 14px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color .15s, border-color .15s;
+  }
+  .steps button:hover { color: var(--accent); }
+  .steps button[aria-pressed="true"], .versions button[aria-pressed="true"] {
+    color: var(--accent);
+    border-bottom-color: currentColor;
+    font-weight: 650;
+  }
+  .steps .num {
+    margin-right: 6px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    opacity: .75;
+  }
+
+  /* 当前组标题与需求映射条 */
+  .heading { padding: 22px 0 14px; gap: 20px; align-items: flex-start; }
+  .heading-main { min-width: 0; flex: 1; }
+  .req-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 8px; }
+  .req-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-bd);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 650;
+  }
+  .req-doc {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  h1 { font-size: clamp(22px, 2.2vw, 34px); line-height: 1.3; }
+  .req-quote {
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+    color: var(--ink2);
+    line-height: 1.6;
+  }
+  .req-quote b { color: var(--ink); }
+
+  .pager { gap: 10px; flex: none; font-size: 14px; padding-top: 4px; }
+  .pager button {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fff;
+  }
+  .pager button:enabled:hover { border-color: var(--accent); color: var(--accent); }
+  .pager svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pager output { min-width: 48px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  /* 双图实景对比 */
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(18px, 2vw, 32px);
+    margin-top: 12px;
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+    overflow: hidden;
+  }
+  .panel.is-new { border-color: var(--accent-bd); box-shadow: 0 10px 28px -22px rgba(113, 55, 117, .45); }
+  .fig-head {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line2);
+    background: var(--surface);
+    gap: 10px;
+    font-size: 13px;
+  }
+  .ver-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 650;
+    font-size: 12.5px;
+  }
+  .ver-pill.old { background: var(--old-bg); color: var(--old-ink); }
+  .ver-pill.new { background: var(--accent); color: #fff; }
+  .ver-src { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .shot {
+    display: block;
+    width: 100%;
+    position: relative;
+    cursor: zoom-in;
+    background: #f8f7fa;
+    border-bottom: 1px solid var(--line2);
+  }
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .shot::after {
+    content: "点击放大对比";
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(38, 35, 41, .76);
+    color: #fff;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity .16s;
+    pointer-events: none;
+  }
+  .shot:hover::after { opacity: 1; }
+
+  figcaption {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .cap-summary { font-size: 15px; color: var(--ink); line-height: 1.6; }
+  .cap-points {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+  .cap-points li {
+    font-size: 12.5px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: var(--old-bg);
+    color: var(--ink2);
+  }
+  .panel.is-new .cap-points li {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+
+  /* 交付总览视图 */
+  .overview { padding: 24px 0 36px; }
+  .overview-hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+  }
+  .overview-hero h2 { font-size: clamp(22px, 2.2vw, 32px); line-height: 1.3; }
+  .overview-hero p { margin-top: 6px; color: var(--muted); font-size: 14px; max-width: 780px; }
+  .overview-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat-chip {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 13px;
+    color: var(--ink2);
+  }
+  .stat-chip b { color: var(--accent); font-size: 16px; margin-right: 4px; }
+
+  .ov-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .ov-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .ov-card:hover {
+    border-color: var(--accent-bd);
+    box-shadow: 0 10px 24px -20px rgba(113, 55, 117, .45);
+  }
+  .ov-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ov-card h3 { font-size: 17px; line-height: 1.4; }
+  .ov-thumbs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ov-thumb {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f8f7fa;
+  }
+  .ov-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+  .ov-thumb span {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 650;
+    background: rgba(38, 35, 41, .78);
+    color: #fff;
+  }
+  .ov-thumb.new span { background: rgba(113, 55, 117, .92); }
+  .ov-diff {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    font-size: 13px;
+    color: var(--ink2);
+    line-height: 1.55;
+  }
+  .ov-diff b { display: block; margin-bottom: 2px; font-size: 12px; color: var(--muted); }
+  .ov-diff .new-col b { color: var(--accent); }
+  .ov-open {
+    align-self: flex-start;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ov-open:hover { background: var(--accent); color: #fff; }
+
+  .hidden { display: none !important; }
+
+  /* 底部说明 */
+  .notes {
+    margin-top: 22px;
+    border-top: 1px solid var(--line);
+    padding: 14px 0 24px;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  /* 放大预览弹窗 */
+  dialog {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    background: #fff;
+  }
+  dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  body:has(dialog[open]) { overflow: hidden; }
+  .tools {
+    border-bottom: 1px solid var(--line);
+    gap: 20px;
+    padding: 0 2vw;
+    min-height: 54px;
+  }
+  .tools strong { margin-right: auto; font-size: 15px; }
+  .versions { gap: 16px; white-space: nowrap; }
+  .versions button { min-height: 52px; border-bottom: 2px solid transparent; font-size: 14px; }
+  .tools form { display: flex; }
+  #zoom {
+    padding: 5px 12px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    font-size: 13px;
+  }
+  #zoom:hover { border-color: var(--accent); color: var(--accent); }
+  .close { min-width: 40px; min-height: 40px; font-size: 26px; line-height: 1; color: var(--muted); }
+  .close:hover { color: var(--ink); }
+  .pan { overflow: auto; overscroll-behavior: contain; background: #f6f4f8; }
+  .pan button { width: 100%; height: 100%; display: block; cursor: zoom-in; }
+  .pan img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .pan.zoom button { width: max(1440px, 145%); height: auto; cursor: zoom-out; }
+  .pan.zoom img { height: auto; }
+
+  @media (max-width: 1080px) {
+    .ov-list { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .bar { flex-wrap: wrap; padding: 10px 0; }
+    .brand .sub { display: none; }
+    .heading { flex-direction: column; padding: 16px 0 12px; }
+    .pair { grid-template-columns: 1fr; }
+    .keys { display: none; }
+  }
+  @media (max-width: 560px) {
+    .links { gap: 12px; font-size: 13px; }
+    .ov-diff { grid-template-columns: 1fr; }
+    .tools { gap: 10px; font-size: 13px; }
   }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap bar">
-    <div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>知证</b><span><i class="topic" style="font-style:normal">二分查找 · </i>新旧版对比</span></div>
-    <nav class="links" aria-label="课程与演示">
-      <a href="index.html#map" target="_blank" rel="noopener"><span class="long">打开</span>知识地图</a>
-      <a href="知证-75秒演示.mp4" target="_blank" rel="noopener">75 秒演示</a>
-    </nav>
-  </div>
-</header>
-<main class="wrap">
-  <nav class="steps" aria-label="按学习步骤对比"></nav>
-  <div class="heading">
-    <h1 aria-live="polite"></h1>
-    <div class="pager">
-      <button id="prev" aria-label="上一组"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg><span>上一组</span></button>
-      <output aria-label="当前组"></output>
-      <button id="next" aria-label="下一组"><span>下一组</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>
+    <div class="brand">
+      <img src="logo.svg" alt="" width="34" height="34">
+      <b>知证</b>
+      <span class="sub">需求交付对照 · 原版线上 vs 当前实现</span>
+    </div>
+    <div class="bar-right">
+      <div class="view-switch" role="group" aria-label="切换浏览模式">
+        <button id="mode-compare" aria-pressed="true">逐项对比</button>
+        <button id="mode-overview" aria-pressed="false">交付总览</button>
+      </div>
+      <nav class="links" aria-label="站点与演示">
+        <a href="https://knowproof-theta.vercel.app/" target="_blank" rel="noopener">打开原版线上</a>
+        <a href="index.html#map" target="_blank" rel="noopener" class="primary">打开当前系统</a>
+        <a href="知证-75秒演示.mp4" target="_blank" rel="noopener">75 秒演示</a>
+      </nav>
     </div>
   </div>
-  <div class="pair">
-    <figure>
-      <button class="shot" aria-haspopup="dialog"><img width="1280" height="720" alt=""></button>
-      <figcaption><b>改版前</b><p></p></figcaption>
-    </figure>
-    <figure>
-      <button class="shot" aria-haspopup="dialog"><img width="1280" height="720" alt=""></button>
-      <figcaption><b>改版后</b><p></p></figcaption>
-    </figure>
-  </div>
-  <div class="notes">
-    <span>二分查找 · 七组界面截图</span>
-    <span><span class="keys">按 ← → 切换步骤　</span>点击截图可放大查看</span>
-  </div>
-  <noscript>请启用 JavaScript 查看七组截图。</noscript>
+</header>
+
+<main class="wrap">
+  <section id="compare-view">
+    <nav class="steps" aria-label="按需求文档八点逐项对比"></nav>
+    <div class="heading">
+      <div class="heading-main">
+        <div class="req-meta">
+          <span class="req-badge" id="req-badge"></span>
+          <span class="req-doc" id="req-doc"></span>
+        </div>
+        <h1 aria-live="polite"></h1>
+        <p class="req-quote" id="req-quote"></p>
+      </div>
+      <div class="pager">
+        <button id="prev" aria-label="上一组"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg><span>上一组</span></button>
+        <output aria-label="当前组"></output>
+        <button id="next" aria-label="下一组"><span>下一组</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+
+    <div class="pair">
+      <figure class="panel is-old">
+        <div class="fig-head">
+          <span class="ver-pill old">改版前 · 原版线上</span>
+          <span class="ver-src">knowproof-theta.vercel.app</span>
+        </div>
+        <button class="shot" aria-haspopup="dialog"><img width="1440" height="960" alt=""></button>
+        <figcaption>
+          <p class="cap-summary"></p>
+          <ul class="cap-points"></ul>
+        </figcaption>
+      </figure>
+      <figure class="panel is-new">
+        <div class="fig-head">
+          <span class="ver-pill new">改版后 · 当前实现</span>
+          <span class="ver-src">本次优化交付版本</span>
+        </div>
+        <button class="shot" aria-haspopup="dialog"><img width="1440" height="960" alt=""></button>
+        <figcaption>
+          <p class="cap-summary"></p>
+          <ul class="cap-points"></ul>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="notes">
+      <span>对照基准：原版线上（knowproof-theta.vercel.app）vs 当前交付实现 · 8 组 1440×960 同分辨率实截</span>
+      <span><span class="keys">快捷键：← → / 1–8 切组，放大后 ↑ ↓ 切新旧版 · </span>点击截图可放大细看</span>
+    </div>
+  </section>
+
+  <section id="overview-view" class="overview hidden" aria-label="需求文档人话版交付总览">
+    <div class="overview-hero">
+      <div>
+        <h2>需求文档（人话版）一至八点 · 交付对照总览</h2>
+        <p>以下 8 组全部基于原版线上网站与当前交付版本的实时同分辨率截图，一一对应《关于算法学习平台下一步优化的讨论》（人话版）第一点至第八点。点击任一卡片可直接进入大图并排对照。</p>
+      </div>
+      <div class="overview-stats">
+        <div class="stat-chip"><b>8 / 8</b>人话版需求全对应</div>
+        <div class="stat-chip"><b>16 张</b>原版 vs 新版实景截图</div>
+      </div>
+    </div>
+    <div class="ov-list" id="ov-list"></div>
+  </section>
+
+  <noscript>请启用 JavaScript 查看八组新旧版实图对比与需求交付总览。</noscript>
 </main>
+
 <dialog aria-labelledby="preview-title">
   <div class="tools">
     <strong id="preview-title" aria-live="polite"></strong>
     <div class="versions" role="group" aria-label="切换对比截图">
-      <button>改版前</button><button>改版后</button>
+      <button>改版前 · 原版线上</button>
+      <button>改版后 · 当前实现</button>
     </div>
     <button id="zoom">放大</button>
     <form method="dialog"><button class="close" aria-label="关闭大图" autofocus>×</button></form>
   </div>
   <div class="pan"><button><img alt=""></button></div>
 </dialog>
+
 <script>
   const steps = [
-    ['01-home', '知识地图', '从地图选一课，学完回到原来的位置',
-      '只有二分查找可以学习，其他知识点只能查看示例状态。',
-      '六座岛通往 41 门课。点岛选课或直接搜索，返回后高亮刚学过的站点。'],
-    ['02-lesson', '互动讲解', '在同一屏猜数字、看结论、进下一节',
-      '八节目录横排，标题显示不全，还要向下滚动才能翻页。',
-      '需要时再展开目录。猜完数字就能看到结论和「下一节」。'],
-    ['03-rapid', '基础练习', '给「下一题」留出完整的点击区域',
-      '右下角的「问小证」悬浮在「下一题」按钮上方，遮住了一角。',
-      '「问小证」移到顶栏，答题区保留「跳过本题」和「下一题」。'],
-    ['04-result', '练习结果', '答错一道、跳过三道，应该怎样评估？',
-      '结果显示 0 / 4，还把没答过的算法推理列为最弱项。',
-      '答对 0 / 1，跳过 3 题。没有作答依据的能力标为「未评估」。'],
-    ['05-path', '学习路径', '跳过检测，也能直接查看学习报告',
-      '首屏只看到「开始」，报告入口藏在下方的「不采纳推荐？」里。',
-      '「开始独立检测」和「查看学习报告」并排，学生可以自己选。'],
-    ['06-loop', '独立检测', '想补做检测时，直接从第一题开始',
-      '从学习路径点「开始」，又回到「已跳过独立检测」的旧结果。',
-      '点「开始独立检测」就打开试卷，底部题号可以切换题目。'],
-    ['07-report', '学习报告', '从报告继续学习，少绕一次路',
-      '报告里的「下一步」先返回学习路径，还要重新选择检测。',
-      '报告里可以直接开始检测，也可以查看路径或打印报告。']
+    {
+      id: 'compare-01',
+      num: '01',
+      tab: '知识地图顺序',
+      reqTag: '对应需求（人话版）· 第 1 点',
+      reqSection: '一、目前平台整体已经做得比较好了（调整知识点顺序）',
+      title: '保留成熟的三栏与六岛框架，贪心前置到第 3 章、全景隐藏冗余图例',
+      reqQuote: '原文档要点：整体框架已较清晰，不推翻重做；但「贪心算法」相对基础，应调整到搜索与图论之前，更符合常规算法学习路径。',
+      oldCap: '原版六岛顺序将「贪心」排在最后第 6 章（03 搜索与图论 → 04 数学知识 → 05 动态规划 → 06 贪心）；顶部仍以「1 到 100 猜数字」为主视觉，且全景六岛底部挂着未对应岛屿节点的五色状态图例。',
+      oldTags: ['贪心排在第 6 章', '猜数字占主视觉', '全景图例与画面脱节'],
+      newCap: '保留清爽的原版三栏与六岛构图，按算法竞赛与课程常规由浅入深调整为「01 基础算法 → 02 数据结构 → 03 贪心 → 04 搜索与图论 → 05 数学知识 → 06 动态规划」，全景图隐藏无对应圆点的五色图例，并在工具栏补上「新手引导」入口。',
+      newTags: ['贪心前置为第 3 章', '保留原版三栏清爽构图', '全景去冗余图例', '工具栏常驻新手引导']
+    },
+    {
+      id: 'compare-02',
+      num: '02',
+      tab: '任务目标入口',
+      reqTag: '对应需求（人话版）· 第 2 点',
+      reqSection: '二、现在更需要关注具体的学习任务（以二分查找为示范）',
+      title: '进入二分查找先明确「学什么、从哪起步」，按基础提供 4 条入口路线',
+      reqQuote: '原文档要点：外层路径清楚，但点进具体任务后，需要让学习者一进来就知道要学什么、学习目标是什么、怎么学；集中把「二分查找」做透作为示范。',
+      oldCap: '点「开始学习」后直接落入第 1 节正文，顶部只给「直接练习」一个出口；学生既看不出本课核心要解决什么问题，也无法按自身基础选择直达写代码或查边界错因。',
+      oldTags: ['缺少任务目标交代', '无分层入口路线', '所有基础走同一条死路'],
+      newCap: '进入二分查找即点明本课唯一目标（定位「未达标 | 达标」分界线并处理重复值与无人及格），同时提供「换个起点」4 条分流路线：零基础试一遍、懂原理直达第 4 节写代码、总写错边界直达第 5/6 节、学过了直接练习。',
+      newTags: ['一句点明核心目标', '4 条按基础分流路线', '切换不改动已做成绩']
+    },
+    {
+      id: 'compare-03',
+      num: '03',
+      tab: '去幼稚化引入',
+      reqTag: '对应需求（人话版）· 第 3 点',
+      reqSection: '三、我们需要重新考虑哪些教学内容是真正必要的',
+      title: '去掉强制「猜数字」主线，直入 60 分边界问题并把猜数字降为可选热身',
+      reqQuote: '原文档要点：面向自主学习者，原版「猜数字」引入略显幼稚生硬；应从学生实际需要出发，有基础可跳过，把辅助类比做成可选资料。',
+      oldCap: '第 1 节标题即「01 从猜数字说起」，1 到 100 猜数字交互占满整个主舞台，学生必须绕过游戏化引入才能接触真正的二分数组与边界概念。',
+      oldTags: ['猜数字占据主线舞台', '面向高年级略显生硬', '缺少直达核心的分界模型'],
+      newCap: '第 1 节直接切入真实成绩场景「为什么看到 60 还要继续？」，点选后落位绿色「分界线」建立核心心智模型；「1～100 猜数字」降级收进底部可折叠「可选类比」，想看再展开，不想看直接进下一节。',
+      newTags: ['直入 60 分真实边界问题', '绿色分界线直观落地', '猜数字降级为可选折叠资料']
+    },
+    {
+      id: 'compare-04',
+      num: '04',
+      tab: 'AI 主动引导',
+      reqTag: '对应需求（人话版）· 第 4 点',
+      reqSection: '四、AI 不仅要能够回答问题，还要在合适的时候主动引导学习者',
+      title: '自主阅读 15 秒后再浮现思考题，标明本地解释与联网问答，提醒节奏可自调',
+      reqQuote: '原文档要点：不能刚进页面就用 AI 问题抢走注意力，应先让学生自主看 10–20 秒再浮现贴合当前内容的问题；且要说清按钮点完会出现什么。',
+      oldCap: '第 2 节正文下方仅有一条裸文字链接「小证 二分一定要求数组有序吗？」，看不出点击后会联网还是就地展开，也缺乏按阅读时间/卡顿状态触发的主动思考提问与频率开关。',
+      oldTags: ['点击预期不明确', '无延时主动思考题', '无法控制 AI 打扰频率'],
+      newCap: '第 2/7 节等核心页支持「主动陪伴」下自主阅读 15 秒后浮现「小证想问你」思考卡片（明确标注触发原因，可点「自己想想 / 看解释 / 继续学习」）；底部明确区分「查看课程解释（本地）」与「向小证提问」，并提供三档提醒方式随时切换。',
+      newTags: ['15 秒延时主动发问', '明确标注触发原因', '区分本地解释与自由提问', '三档提醒频率可调']
+    },
+    {
+      id: 'compare-05',
+      num: '05',
+      tab: '视觉重点聚焦',
+      reqTag: '对应需求（人话版）· 第 5 点',
+      reqSection: '五、每一个页面都应该有明确的注意力重点',
+      title: '把静态 7 行文字表升级为「数组 + 代码同步聚焦」，用红框警示直接定位错因',
+      reqQuote: '原文档要点：人的注意力有限，不能满屏等权重文字；要明确第一、第二视觉重点，用分割线、mid 聚焦与视觉变化引导注意力到真正难点。',
+      oldCap: '原版第 4 节「把过程写成代码」是一张纯静态代码 + 逐行文字说明表（右侧「第 1 行」甚至折行），满屏等权重文字、没有数组联动，学生很难一眼看出 r = mid 与 r = mid - 1 错在哪。',
+      oldTags: ['纯静态代码注释表', '满屏等权文字无焦点', '缺少边界错因视觉反馈'],
+      newCap: '第 4 节改为「这条语句让哪个端点移动？」交互推演：左侧数组与右侧代码行实时同步高亮；一旦误选 r = mid - 1，下标 3 立即弹出虚线红框与「被漏掉!」标签并高亮对应第 4 行，逐行大段注释收进底部折叠条，第 1/3/5 节均配套轻量框选动效。',
+      newTags: ['数组与代码行同步聚焦', '误选即弹红框标出被漏掉格', '大段注释折叠减负']
+    },
+    {
+      id: 'compare-06',
+      num: '06',
+      tab: '新手引导调研',
+      reqTag: '对应需求（人话版）· 第 6 点',
+      reqSection: '六、自主学习不等于完全放手让学习者自己学（SRL 平衡）',
+      title: '首次访问由小证登场做 3 题调研 + 框选导览，明确耗时且支持一键跳过',
+      reqQuote: '原文档要点：自主学习需要适度脚手架（SRL），既不能完全放手让学生瞎点，也不能强迫一步步按指令走，要把握自主权与引导的平衡。',
+      oldCap: '首次打开平台没有任何开场引导或学习者基础调研，使用说明藏在页面最右下角的「地图与助教说明」纯文字抽屉里，新生容易忽略右侧「问小证」与推荐入口的用法。',
+      oldTags: ['首次进入无主动导览', '纯文字说明藏在角落', '未采集学习基础与偏好'],
+      newCap: '首次访问弹出小证游戏化开场卡，直白说明「约 30 秒：3 个小问题匹配起点 + 方框带看地图与问小证」，并提供「直接跳过」一键退出；完成 3 题学习小调研后用聚焦方框依次带看核心区域，结果自动联动学习路线与小证提醒节奏。',
+      newTags: ['小证开场 + 3 题本地调研', '一键「直接跳过」不强迫', '聚焦方框带看核心功能']
+    },
+    {
+      id: 'compare-07',
+      num: '07',
+      tab: 'AI 演示重点',
+      reqTag: '对应需求（人话版）· 第 7 点',
+      reqSection: '七、AI 演示也应该体现教学重点',
+      title: '新增 90 秒「教学体验演示」，用平滑滑动聚光灯停顿强调 mid、重复 60 与 +1',
+      reqQuote: '原文档要点：AI 演示不能只是机械地一步步点功能，走到 mid 等教学重点时要适当停顿、框选强调、通过视觉变化让观看者一眼抓住重点。',
+      oldCap: '原版顶栏「自动演示」仅有一套 75 秒功能/诊断流串讲（机械切页展示作答与报告），缺少算法教学演示，画面平铺展示，没有聚光灯框选、重点停顿或关键步骤视觉强调。',
+      oldTags: ['仅一套诊断流程串讲', '无算法教学演示', '缺少聚光灯框选与节奏停顿'],
+      newCap: '顶栏「自动演示」默认启动全新「90 秒教学体验演示」（共 7 幕）：内置平滑滑动聚光灯框选与拆分节拍，在算中点、停在 mid = 3、发现更早的 60、r = mid 区间收缩、死循环补回 +1 等关键处自动停顿框选并配小证解说，支持随时暂停/继续。',
+      newTags: ['7 幕 90 秒算法教学演示', '聚光灯框选 + 节拍停顿', '重点步骤配动效与小证解说']
+    },
+    {
+      id: 'compare-08',
+      num: '08',
+      tab: '单点做深交付',
+      reqTag: '对应需求（人话版）· 第 8 点',
+      reqSection: '八、当前阶段没有必要做得太大（服务汇报与后续实验）',
+      title: '聚焦二分查找打通双轨演示、模拟学生与本地调研导出，直接支撑汇报与实验',
+      reqQuote: '原文档要点：期末作业不盲目贪大，先把二分查找这一示范任务做深做透，同时兼顾课堂汇报展示与后续教学实验的数据留存需求。',
+      oldCap: '原版演示台只保留单一 75 秒演示与旧版对比链接，没有教学演示入口，也没有收集和导出学习者画像/调研记录的能力。',
+      oldTags: ['单一演示入口', '缺少学习者调研留存', '对比页仍停留在更早期版本'],
+      newCap: '聚焦打通「二分查找」8 步教学与诊断闭环，演示台升级为「90 秒教学体验演示 + 75 秒学习诊断演示」双轨并行，保留 6 类典型模拟学生与直达场景，底部新增「本地用户调研记录」查看与「导出调研 JSON」，配合本对照页直接用于期末汇报。',
+      newTags: ['90s 教学 / 75s 诊断双轨', '本地调研记录与 JSON 导出', '聚焦二分查找完整闭环']
+    }
   ];
-  const $ = selector => document.querySelector(selector);
+
+  const $ = s => document.querySelector(s);
   const dialog = $('dialog');
   const pan = $('.pan');
   const versions = Array.from(document.querySelectorAll('.versions button'));
+  const panels = Array.from(document.querySelectorAll('.panel'));
   const shots = Array.from(document.querySelectorAll('.shot'));
+  const compareView = $('#compare-view');
+  const overviewView = $('#overview-view');
+  const btnCompare = $('#mode-compare');
+  const btnOverview = $('#mode-overview');
+
   let current = 0;
   let version = 0;
-  const tabs = steps.map(([file, name], i) => {
+  let mode = 'compare';
+
+  const tabs = steps.map((item, i) => {
     const tab = document.createElement('button');
-    const index = document.createElement('span');
-    index.textContent = file.slice(0, 2);
-    tab.append(index, name);
-    tab.onclick = () => show(i);
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = item.num;
+    tab.append(num, item.tab);
+    tab.onclick = () => { setMode('compare'); show(i); };
     $('.steps').append(tab);
     return tab;
   });
 
+  function renderOverview() {
+    const host = $('#ov-list');
+    host.innerHTML = '';
+    steps.forEach((item, i) => {
+      const card = document.createElement('article');
+      card.className = 'ov-card';
+      card.innerHTML =
+        '<div class="ov-top">' +
+          '<span class="req-badge">' + item.reqTag + '</span>' +
+          '<span class="req-doc">' + item.num + ' / ' + String(steps.length).padStart(2, '0') + '</span>' +
+        '</div>' +
+        '<h3>' + item.title + '</h3>' +
+        '<div class="ov-thumbs">' +
+          '<div class="ov-thumb old"><img src="体验记录/' + item.id + '-old.jpg" width="720" height="480" loading="lazy" alt="改版前：' + item.tab + '"><span>改版前</span></div>' +
+          '<div class="ov-thumb new"><img src="体验记录/' + item.id + '-new.jpg" width="720" height="480" loading="lazy" alt="改版后：' + item.tab + '"><span>改版后</span></div>' +
+        '</div>' +
+        '<div class="ov-diff">' +
+          '<div><b>原版线上问题</b>' + item.oldTags.join(' · ') + '</div>' +
+          '<div class="new-col"><b>当前实现交付</b>' + item.newTags.join(' · ') + '</div>' +
+        '</div>' +
+        '<button class="ov-open" type="button">查看第 ' + item.num + ' 组大图实景对比 →</button>';
+      card.querySelector('.ov-open').onclick = () => {
+        setMode('compare');
+        show(i);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      host.append(card);
+    });
+  }
+
+  function setMode(next) {
+    mode = next;
+    const isCompare = mode === 'compare';
+    compareView.classList.toggle('hidden', !isCompare);
+    overviewView.classList.toggle('hidden', isCompare);
+    btnCompare.setAttribute('aria-pressed', isCompare);
+    btnOverview.setAttribute('aria-pressed', !isCompare);
+  }
+
   function show(i) {
     if (i < 0 || i >= steps.length) return;
     current = i;
-    const [file, name, title, ...captions] = steps[i];
-    $('h1').textContent = title;
+    const item = steps[i];
+    $('#req-badge').textContent = item.reqTag;
+    $('#req-doc').textContent = item.reqSection;
+    $('h1').textContent = item.title;
+    $('#req-quote').textContent = item.reqQuote;
     $('output').textContent = (i + 1) + ' / ' + steps.length;
     $('#prev').disabled = i === 0;
     $('#next').disabled = i === steps.length - 1;
     tabs.forEach((tab, j) => tab.setAttribute('aria-pressed', i === j));
-    shots.forEach((shot, j) => {
-      const label = versions[j].textContent + ' · ' + name;
-      shot.setAttribute('aria-label', '放大查看' + label);
+
+    const data = [
+      { suffix: '-old.jpg', cap: item.oldCap, tags: item.oldTags, label: '改版前（原版线上）· ' + item.tab },
+      { suffix: '-new.jpg', cap: item.newCap, tags: item.newTags, label: '改版后（当前实现）· ' + item.tab }
+    ];
+    panels.forEach((panel, j) => {
+      const shot = panel.querySelector('.shot');
       const img = shot.querySelector('img');
-      img.alt = label + '。' + captions[j];
-      img.src = '体验记录/' + (j && file === '01-home' ? '13-atlas.jpg' : file + (j ? '-after.jpg' : '-before.jpg'));
-      shot.parentElement.querySelector('p').textContent = captions[j];
+      shot.setAttribute('aria-label', '放大查看' + data[j].label);
+      img.src = '体验记录/' + item.id + data[j].suffix;
+      img.alt = data[j].label + '。' + data[j].cap;
+      panel.querySelector('.cap-summary').textContent = data[j].cap;
+      const ul = panel.querySelector('.cap-points');
+      ul.innerHTML = data[j].tags.map(t => '<li>' + t + '</li>').join('');
     });
     if (dialog.open) preview(version);
   }
@@ -217,39 +732,51 @@
     $('.pan button').setAttribute('aria-label', $('#zoom').textContent);
     pan.scrollTop = pan.scrollLeft = 0;
   }
+
   function preview(j) {
     version = j;
     const img = shots[j].querySelector('img');
     const large = $('.pan img');
-    $('#preview-title').textContent = (current + 1) + ' / ' + steps.length + '　' + steps[current][1];
+    const item = steps[current];
+    $('#preview-title').textContent = item.num + ' / ' + String(steps.length).padStart(2, '0') + '　' + item.reqTag + ' · ' + item.tab;
     versions.forEach((btn, i) => btn.setAttribute('aria-pressed', j === i));
     large.src = img.src;
     large.alt = img.alt;
     if (!dialog.open) dialog.showModal();
     magnify(false);
   }
-  shots.forEach((shot, j) => shot.onclick = () => preview(j));
-  versions.forEach((button, j) => button.onclick = () => preview(j));
+
+  btnCompare.onclick = () => setMode('compare');
+  btnOverview.onclick = () => setMode('overview');
+  shots.forEach((shot, j) => { shot.onclick = () => preview(j); });
+  versions.forEach((btn, j) => { btn.onclick = () => preview(j); });
   $('#zoom').onclick = () => magnify(!pan.classList.contains('zoom'));
   $('.pan button').onclick = $('#zoom').onclick;
   $('#prev').onclick = () => show(current - 1);
   $('#next').onclick = () => show(current + 1);
+
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+    if (mode !== 'compare' && !dialog.open) return;
     if (dialog.open && pan.classList.contains('zoom')) return;
     if (dialog.open && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       preview(e.key === 'ArrowUp' ? 0 : 1);
       return;
     }
-    const to = { ArrowLeft: current - 1, PageUp: current - 1, ArrowRight: current + 1,
-      PageDown: current + 1, Home: 0, End: steps.length - 1 }[e.key];
-    const i = /^[1-7]$/.test(e.key) ? Number(e.key) - 1 : to;
+    const to = {
+      ArrowLeft: current - 1, PageUp: current - 1,
+      ArrowRight: current + 1, PageDown: current + 1,
+      Home: 0, End: steps.length - 1
+    }[e.key];
+    const i = /^[1-8]$/.test(e.key) ? Number(e.key) - 1 : to;
     if (i === undefined) return;
     e.preventDefault();
     show(i);
     if (tabs.includes(document.activeElement)) tabs[current].focus();
   });
+
+  renderOverview();
   show(0);
 </script>
 </body>

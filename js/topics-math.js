@@ -10,7 +10,7 @@
       '从 1 试到 6，得到约数对 (1, 36)、(2, 18)、(3, 12)、(4, 9)、(6, 6)。',
       '最后一对只计一次，共 9 个正约数。36 有两个以上的正约数，所以是合数。'
     ],
-    code: '约数 = []\nd = 1\nwhile d * d <= n:\n    if n % d == 0:\n        约数.append(d)\n        if d * d != n: 约数.append(n // d)\n    d += 1',
+    code: 'vector<int> getDivisors(int n) {   // 试除法 O(sqrt(n)) 求全部约数\n    vector<int> res;\n    for (int d = 1; d * d <= n; d++) {\n        if (n % d == 0) {\n            res.push_back(d);\n            if (d != n / d) res.push_back(n / d); // 成对收集，避免完全平方数重复\n        }\n    }\n    return res;\n}',
     tip: '1 只有一个正约数，既不是质数，也不是合数。'
   };
 
@@ -22,7 +22,7 @@
       '每次平方后取余。3² 的余数是 9，3⁴ 的余数是 81 % 17 = 13，3⁸ 的余数是 169 % 17 = 16。',
       '把需要的三项相乘再取余，16 × 13 × 3 = 624，除以 17 余 12。'
     ],
-    code: 'def power(a, b, m):\n    ans = 1 % m\n    while b > 0:\n        if b % 2 == 1: ans = ans * a % m\n        a = a * a % m\n        b //= 2\n    return ans',
+    code: 'long long qpow(long long a, long long b, long long mod) {\n    long long ans = 1 % mod;\n    while (b > 0) {\n        if (b & 1) ans = ans * a % mod; // 当前二进制位为 1，乘入结果\n        a = a * a % mod;                // 底数平方\n        b >>= 1;                        // 指数右移一位\n    }\n    return ans;\n}',
     tip: '这里假设指数 b 非负、模数 m 为正。初始化也要取余，特别是 m = 1 时，任何整数的余数都是 0。'
   };
 
@@ -34,7 +34,7 @@
       '先去掉 2 的倍数，剩下 1、3、5、7、9、11。再去掉其中 3 的倍数 3 和 9。',
       '剩下 1、5、7、11，所以 φ(12) = 12 × (1 − 1/2) × (1 − 1/3) = 4。'
     ],
-    code: 'ans, p = n, 2\nwhile p * p <= n:\n    if n % p == 0:\n        ans -= ans // p\n        while n % p == 0: n //= p\n    p += 1\nif n > 1: ans -= ans // n',
+    code: 'int phi(int n) {                   // 公式法：n * ∏(1 - 1/p)\n    int ans = n;\n    for (int p = 2; p * p <= n; p++) {\n        if (n % p == 0) {\n            ans = ans / p * (p - 1);    // 先除后乘，防止中间溢出\n            while (n % p == 0) n /= p;  // 除尽当前质因子 p\n        }\n    }\n    if (n > 1) ans = ans / n * (n - 1); // 剩余大于 sqrt(n) 的质因子\n    return ans;\n}',
     tip: '每个不同的质因子只扣除一次。循环结束后若 n 仍大于 1，它本身就是最后一个质因子。'
   };
 
@@ -46,8 +46,8 @@
       '从 6 = 18 − 12 出发，把 12 换成 30 − 18。',
       '得到 6 = 18 − (30 − 18) = 30 × (−1) + 18 × 2，所以可取 x = −1，y = 2。'
     ],
-    code: 'def exgcd(a, b):\n    if b == 0: return a, 1, 0\n    d, x, y = exgcd(b, a % b)\n    return d, y, x - (a // b) * y',
-    tip: '对正整数 a、b，递归返回的 x、y 对应 b 和 a % b。代入 a % b = a − (a // b) × b 后，a 的系数变成 y。'
+    code: '// 求 ax + by = gcd(a, b) 的一组整数解 (x, y)\nint exgcd(int a, int b, int& x, int& y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    int d = exgcd(b, a % b, y, x); // 递归交换 x, y：b*y + (a%b)*x = d\n    y -= (a / b) * x;              // 还原为 a*x + b*y = d\n    return d;\n}',
+    tip: '对正整数 a、b，递归返回的 x、y 对应 b 和 a % b。代入 a % b = a − (a / b) × b（整数除法向下取整）后，a 的系数变成 y。'
   };
 
   T.comb = {
@@ -58,7 +58,7 @@
       '如果不选小林，就从其余 4 人中选 2 人，有 C(4, 2) = 4 × 3 ÷ 2 = 6 种。',
       '两类互不重叠且包含所有选法，所以 C(5, 2) = 4 + 6 = 10。'
     ],
-    code: 'def choose(n, k):\n    c = [0] * (k + 1)\n    c[0] = 1\n    for i in range(1, n + 1):\n        for j in range(min(i, k), 0, -1):\n            c[j] += c[j - 1]\n    return c[k]',
+    code: '// 滚动一维数组按杨辉三角求 C(n, k)\nvector<int> c(k + 1, 0);\nc[0] = 1;\nfor (int i = 1; i <= n; i++)\n    for (int j = min(i, k); j >= 1; j--) // 倒序更新，防止覆盖上一行\n        c[j] += c[j - 1];\nreturn c[k];',
     tip: '一维数组要倒着更新，才能让 c[j − 1] 保留加入第 i 人之前的值。选 0 人也有一种选法，就是谁都不选。'
   };
 
@@ -70,7 +70,7 @@
       '剩 4 颗时，无论取几颗，对手都能取完。剩 8 颗也必败，因为对手能把局面变回 4 颗。',
       '先手先取 2 颗留下 8 颗。此后对手取 t 颗，就取 4 − t 颗，依次留下 4 颗、0 颗。'
     ],
-    code: 'win = [False] * (n + 1)\nfor i in range(1, n + 1):\n    for t in range(1, min(i, 3) + 1):\n        if not win[i - t]:\n            win[i] = True\n            break',
+    code: '// 巴什博弈：每次可取 1~3 颗，判定先手必胜态\nvector<bool> win(n + 1, false);\nfor (int i = 1; i <= n; i++) {\n    for (int t = 1; t <= min(i, 3); t++) {\n        if (!win[i - t]) {         // 只要能把对手逼入必败态，当前即必胜\n            win[i] = true;\n            break;\n        }\n    }\n}',
     tip: 'win[i] 表示轮到行动的人能否保证获胜。取完后轮到对手，判断时要切换视角。'
   };
 
@@ -83,7 +83,7 @@
       '加入第二件，容量 5 可选第一件和第二件，价值为 3 + 4 = 7。',
       '第三件重 4，选它只剩容量 1，不能再装别的。比较 6 和 7，最优选择是前两件。'
     ],
-    code: 'f = [0] * (容量 + 1)\nfor 重量, 价值 in 物品:\n    for c in range(容量, 重量 - 1, -1):\n        f[c] = max(f[c], f[c - 重量] + 价值)\n答案 = f[容量]',
+    code: '// 0-1 背包一维空间优化（容量 V）\nvector<int> f(V + 1, 0);\nfor (auto [w, v] : items)\n    for (int c = V; c >= w; c--)   // 必须倒序遍历容量，确保每件物品只选一次\n        f[c] = max(f[c], f[c - w] + v);\nreturn f[V];',
     tip: '容量要从大到小更新。若从小到大更新，后面的状态可能重复使用刚放入的同一件物品。'
   };
 
@@ -95,7 +95,7 @@
       '2 可以接在 1 后面，长度为 2。5 和 4 都可以接在 [1, 2] 后面，长度为 3。',
       '各位置的长度为 [1, 1, 2, 3, 3]。取最大值得 3，例如 [1, 2, 4]。'
     ],
-    code: 'n = len(a)\nf = [1] * n\nfor i in range(n):\n    for j in range(i):\n        if a[j] < a[i]: f[i] = max(f[i], f[j] + 1)\n答案 = max(f, default=0)',
+    code: '// 最长上升子序列 (LIS) O(n^2)\nvector<int> f(n, 1);               // f[i] 表示以 a[i] 结尾的最长上升子序列长度\nfor (int i = 0; i < n; i++)\n    for (int j = 0; j < i; j++)\n        if (a[j] < a[i]) f[i] = max(f[i], f[j] + 1);\nint ans = *max_element(f.begin(), f.end());',
     tip: '最优序列不一定以最后一个数结尾。例如 [1, 2, 3, 0] 的最后一项只能单独成段，但全局答案是 3。'
   };
 
@@ -107,7 +107,7 @@
       '先合并前两堆要付 5，先合并后两堆要付 6。这是两种可能的最后分界。',
       '取较小的前期代价再加 9，最小总代价为 5 + 9 = 14。'
     ],
-    code: 'n = len(a)\nf = [[0] * n for i in range(n)]\nfor 长度 in range(2, n + 1):\n    for l in range(n - 长度 + 1):\n        r = l + 长度 - 1\n        f[l][r] = sum(a[l:r+1]) + min(f[l][k] + f[k+1][r] for k in range(l, r))\n答案 = f[0][n - 1]',
+    code: '// 石子合并：按区间长度 len 从小到大枚举\nfor (int len = 2; len <= n; len++) {\n    for (int l = 1; l + len - 1 <= n; l++) {\n        int r = l + len - 1;\n        f[l][r] = INF;\n        for (int k = l; k < r; k++) // 枚举最后一次合并的分界点 k\n            f[l][r] = min(f[l][r], f[l][k] + f[k + 1][r] + s[r] - s[l - 1]);\n    }\n}',
     tip: '区间至少有一堆石子。分界 k 最大只能取 r − 1，否则右半段会是空区间，左半段也没有变短。'
   };
 
@@ -119,7 +119,7 @@
       '先分给甲。选 A 就到达 01，用时 3 分钟。选 B 就到达 10，用时 1 分钟。',
       '乙只能选剩下的一项。到达 11 的两种总用时是 3 + 4 和 1 + 2，最小为 3 分钟。'
     ],
-    code: 'f = [0] + [无穷大] * ((1 << n) - 1)\nfor mask in range((1 << n) - 1):\n    i = bin(mask).count("1")\n    for j in range(n):\n        if mask & (1 << j): continue\n        t = mask | (1 << j)\n        f[t] = min(f[t], f[mask] + 用时[i][j])',
+    code: '// 状态压缩 DP：mask 第 j 位为 1 表示任务 j 已分配\nvector<int> f(1 << n, INF);\nf[0] = 0;\nfor (int mask = 0; mask < (1 << n); mask++) {\n    int i = __builtin_popcount(mask);      // 已分配人数 = 当前轮到第 i 人\n    for (int j = 0; j < n; j++) {\n        if (mask & (1 << j)) continue;\n        int next = mask | (1 << j);\n        f[next] = min(f[next], f[mask] + cost[i][j]);\n    }\n}',
     tip: '这里有 n 人和 n 项任务，下标都从 0 开始。答案在 f[(1 << n) − 1]，即全部 n 位都为 1 的位置。'
   };
 
@@ -131,7 +131,7 @@
       '选根节点时，两个孩子都不能选，总价值是 6。若不选根，两个孩子之间没有边，可以都选。',
       '比较 6 与 4 + 5 = 9，最优方案是不选根，选两个孩子。'
     ],
-    code: 'def solve(u, 父节点):\n    不选, 选 = 0, 价值[u]\n    for v in 邻居[u]:\n        if v == 父节点: continue\n        a, b = solve(v, u)\n        不选, 选 = 不选 + max(a, b), 选 + a\n    return 不选, 选',
+    code: '// 树形 DP（树上最大独立集）：f[u][0] 不选 u，f[u][1] 选 u\nvoid dfs(int u, int fa) {\n    f[u][0] = 0;\n    f[u][1] = val[u];\n    for (int v : adj[u]) {\n        if (v == fa) continue;\n        dfs(v, u);\n        f[u][0] += max(f[v][0], f[v][1]);  // 不选 u 时，子树 v 可选可不选\n        f[u][1] += f[v][0];                // 选了 u 时，子节点 v 不能选\n    }\n}',
     tip: '从根开始调用 solve(根, None)，取返回值中较大的一个。用无向边存树时需要跳过父节点，否则会沿原路反复递归。'
   };
 
@@ -143,7 +143,7 @@
       'f(0) = 1，表示原地不动这一种走法。f(1) = 1，由此得到 f(2) = 2、f(3) = 3。',
       '算出 f(4) = 5 后，直接取出已保存的 f(3) = 3。两者相加得到 f(5) = 8。'
     ],
-    code: '缓存 = {0: 1, 1: 1}\ndef f(n):\n    if n in 缓存: return 缓存[n]\n    缓存[n] = f(n - 1) + f(n - 2)\n    return 缓存[n]',
+    code: '// 记忆化搜索：带缓存的自顶向下递归，避免重复计算\nint memo[N];                       // 初始全为 -1\nint f(int n) {\n    if (n <= 1) return 1;\n    if (memo[n] != -1) return memo[n]; // 已算过直接复用缓存\n    return memo[n] = f(n - 1) + f(n - 2);\n}',
     tip: '缓存键必须包含会影响答案的全部信息。若额外限制还能迈几步，就要把剩余步数也放进键中。'
   };
 
@@ -156,7 +156,7 @@
       '(1, 4) 在时刻 3 之前就开始，跳过它。(3, 5) 正好接上，选入。',
       '(5, 7) 也能接上，共安排 3 场。余下的时间里，每次都能用同样的理由选最早结束的一场。'
     ],
-    code: '结束, 场数 = 负无穷, 0\nfor l, r in sorted(活动, key=lambda x: x[1]):\n    if l >= 结束:\n        结束 = r\n        场数 += 1',
+    code: '// 区间选点/最多不相交区间：按右端点升序排序\nsort(acts.begin(), acts.end(), [](auto& a, auto& b) { return a.second < b.second; });\nint endTime = -INF, cnt = 0;\nfor (auto [l, r] : acts) {\n    if (l >= endTime) {            // 与上一个活动不冲突，尽早结束留给后面更大空间\n        endTime = r;\n        cnt++;\n    }\n}',
     tip: '能否首尾相接取决于题意。若两个闭区间连端点都不能共用，判断条件要改为 l > 结束。'
   };
 
@@ -168,7 +168,7 @@
       '剩下 4、5、7。合并 4 和 5 得到 9，再合并 7 和 9 得到根节点 16。',
       '把每次增加的代价相加，得到 5 + 9 + 16 = 30。权值最大的 7 只增加了一层深度。'
     ],
-    code: '堆 = 小根堆(权值列表)\n代价 = 0\nwhile 堆.size() > 1:\n    合并值 = 堆.pop() + 堆.pop()\n    代价 += 合并值\n    堆.push(合并值)',
+    code: '// 合并果子 / Huffman 编码：小根堆每次合并最小两堆\npriority_queue<int, vector<int>, greater<int>> pq(weights.begin(), weights.end());\nint cost = 0;\nwhile (pq.size() > 1) {\n    int a = pq.top(); pq.pop();\n    int b = pq.top(); pq.pop();\n    cost += a + b;\n    pq.push(a + b);\n}',
     tip: '新节点也要参与下一轮比较。只把原来的权值排一次序，再按原顺序两两配对，可能错过更优的合并。'
   };
 
@@ -180,7 +180,7 @@
       '若相邻两人中前者耗时更长，交换后两人的总等待减少两段时长之差，后面的人不受影响。',
       '不断交换直到按 1、2、5 排列。三人分别等待 0、1、3 分钟，合计只需 4 分钟。'
     ],
-    code: '已用, 总等待 = 0, 0\nfor 时长 in sorted(服务时长):\n    总等待 += 已用\n    已用 += 时长',
+    code: '// 排队打水：按服务时长升序排列，总等待时间最小\nsort(t.begin(), t.end());\nlong long elapsed = 0, totalWait = 0;\nfor (int d : t) {\n    totalWait += elapsed;          // 累加当前人的等待时间\n    elapsed += d;\n}',
     tip: '求等待时间时，先累加已用时间，再算当前人的服务时长。顺序反过来就会把本人接受服务的时间也算进去。'
   };
 
@@ -192,7 +192,7 @@
       'B 在上时，两箱的压力差为 0 − 5 = −5 和 2 − 1 = 1，最大值为 1。所以 A 在上更好。',
       '一般地，若 A重 + A承重 ≤ B重 + B承重，则 A重 − B承重 ≤ B重 − A承重。让 A 在上，两箱的压力差都不会超过原来 A 在下时的值。'
     ],
-    code: '上方重量, 最大压力差 = 0, 负无穷\nfor 重量, 承重 in sorted(箱子, key=lambda x: x[0] + x[1]):\n    压力差 = 上方重量 - 承重\n    最大压力差 = max(最大压力差, 压力差)\n    上方重量 += 重量',
+    code: '// 耍杂技的牛：相邻交换推导出按 w + s 升序最优\nsort(boxes.begin(), boxes.end(), [](auto& a, auto& b) {\n    return a.w + a.s < b.w + b.s;\n});\nlong long aboveW = 0, maxRisk = -INF;\nfor (auto [w, s] : boxes) {\n    maxRisk = max(maxRisk, aboveW - s); // 风险值 = 上方总重 - 自身承重\n    aboveW += w;\n}',
     tip: '压力差允许为负，表示还没达到承重上限。若把最大值初始化成 0，就会漏掉所有箱子都留有余量的情况。'
   };
 })();

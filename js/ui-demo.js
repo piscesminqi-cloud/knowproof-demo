@@ -2,6 +2,7 @@
 (function () {
   const A = window.A, D = A.D, K = A.K, L = A.L, esc = A.esc;
   const fresh = (persona) => {
+    A.cancelRemindTimer?.();
     A.S = persona === 'me' ? A.load() : K.newSession(persona);
     A.S.guide = persona !== 'me';
     A.U = A.restoreU();
@@ -23,6 +24,35 @@
   A.acts.dfillv = () => { const V = D.VERIFY; A.U.code.vcode = { ch: { mid: '1', cond: 'lt', t: 'l=mid', f: 'r=mid-1', post: 'lt' }, runs: [], last: null }; V.mcq.forEach((q) => { A.U.pick[q.id] = q.answer; });
     A.sst('vprog', D.PROG[V.prog]).code = D.PROG[V.prog].sampleOk; A.U.drawer = null; A.toast('已填入 4 道题的参考答案'); };
   A.acts.dllm = () => { const S = A.S; S.flags.llmBad = !S.flags.llmBad; if (S.deep.plan && !S.deep.idx && !S.deep.done) S.deep.plan = K.pickDeep(S); };
+  A.acts.exportSurvey = () => {
+    const sv = A.profile().survey;
+    if (!sv) { A.toast('还没有本地调研记录，可以先点「重看新手引导」填写'); return false; }
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      survey: sv,
+      readable: {
+        level: A.SURVEY_LABELS?.level?.[sv.level] || sv.level,
+        pain: A.SURVEY_LABELS?.pain?.[sv.pain] || sv.pain,
+        remind: A.SURVEY_LABELS?.remind?.[sv.remind] || sv.remind,
+      },
+      profile: { entry: A.profile().entry, studyMode: A.profile().studyMode, remindMode: A.profile().remindMode },
+    };
+    try {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'knowproof-survey.json';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      A.toast('已导出本地调研记录（knowproof-survey.json）');
+    } catch (e) {
+      A.toast('当前环境不支持直接下载文件');
+    }
+    return false;
+  };
 
   /* 小证的四种出现方式：一键跳到对应的画面 */
   const AIM = [['pro', '系统', '上下文弹窗', '学习 · 猜数字；针对辅导 · 连续 2 次未通过'], ['amb', '系统提供，学生点选', '内容旁的快捷提问，就地回答', '学习 · 每节正文下方；练习与辅导的题目下方'],
@@ -33,16 +63,29 @@
     fresh('F');
     A.S.guide = false;
     A.go('material');
-    if (m === 'pro') { A.S.lessonIndex = 0; A.U.guess = { secret: 73, lo: 9, hi: 100, log: [[3, '小了'], [8, '小了']], done: false, err: null, off: 2 }; A.U.pro.guess = 'show'; K.note(A.S, 'proactive', '主动介入：连续两次没有猜中间值，询问是否试一次猜中间值'); A.toast('主动介入：连续两次没有猜中间值时弹出'); }
+    if (m === 'pro') { A.S.lessonIndex = 0; A.U.folds['lesson-guess'] = true; A.U.guess = { secret: 73, lo: 9, hi: 100, log: [[3, '小了'], [8, '小了']], done: false, err: null, off: 2 }; A.U.pro.guess = 'show'; K.note(A.S, 'proactive', '主动介入：连续两次没有猜中间值，询问是否试一次猜中间值'); A.toast('主动介入：连续两次没有猜中间值时弹出'); }
     else { A.S.lessonIndex = 4; A.acts.amb({ slot: 'lesson', q: 'plus1' }); A.toast('环境式辅助：点正文下方的快捷提问，就地回答'); } };
   const fills = (S) => { const out = [];
     if (S.stage === 'deep' && S.deep.plan && !S.deep.done && !A.U.deepRes && S.deep.plan.tasks[S.deep.idx] === 'fix') out.push(['deep-fix', 'fix']);
     if (S.stage === 'verify' && (!S.verify.status || A.U.redo)) out.push(['vprog', 'vprog']); return out; };
 
   A.drawers.demo = () => { const S = A.S, st = D.STAGES[K.stageIdx(S.stage)], ds = L.DESIGN[S.stage]; const fl = fills(S);
+    const sv = A.profile().survey, lb = A.SURVEY_LABELS || {};
+    const surveySec = `<div class="demo-sec"><h3>本地用户调研记录</h3>${sv
+      ? `<div class="design"><dl>
+          <div><dt>算法基础</dt><dd><b>${esc(lb.level?.[sv.level] || sv.level || '未填写')}</b></dd></div>
+          <div><dt>最易卡住的环节</dt><dd><b>${esc(lb.pain?.[sv.pain] || sv.pain || '未填写')}</b></dd></div>
+          <div><dt>小证提醒偏好</dt><dd><b>${esc(lb.remind?.[sv.remind] || sv.remind || '未填写')}</b></dd></div>
+        </dl></div>`
+      : '<p class="muted small">当前浏览器还没有填写开场 3 题调研问卷。</p>'}
+      <div class="rowbtns" style="margin-top:10px">
+        <button class="btn ghost sm" data-act="guideReplay">重看新手引导 / 重填问卷</button>
+        ${sv ? '<button class="btn ghost sm" data-act="exportSurvey">导出调研 JSON</button>' : ''}
+      </div></div>`;
     const body = `<div class="tour-entry">
-        <button class="btn sm" data-act="tourStart">${A.icon('play', 15)}自动演示</button>
-        <span>约 75 秒，退出后回到当前进度</span>
+        <button class="btn sm" data-act="tourStart" data-mode="teach">${A.icon('play', 15)}教学体验演示（约 90 秒）</button>
+        <button class="btn ghost sm" data-act="tourStart" data-mode="diag">${A.icon('play', 15)}学习诊断演示（约 75 秒）</button>
+        <span>退出后自动恢复当前进度，不影响个人记录</span>
         <button class="btn ghost sm" data-act="showSkipped">跳过检测后的学习路径</button>
         <nav aria-label="展示材料">
           <a href="新旧版对比.html" target="_blank" rel="noopener">新旧版对比</a>
@@ -59,6 +102,7 @@
       ${fl.length || (S.stage === 'verify' && (!S.verify.status || A.U.redo)) ? `<div class="demo-sec"><h3>快捷填入</h3><div class="rowbtns">${fl.map(([k, p]) => `<button class="btn ghost sm" data-act="dfill" data-key="${k}" data-prog="${p}" data-v="ok">编程题：填入正确代码</button><button class="btn ghost sm" data-act="dfill" data-key="${k}" data-prog="${p}" data-v="bad">编程题：填入错误代码</button>`).join('')}
         ${S.stage === 'verify' ? '<button class="btn ghost sm" data-act="dfillv">独立检测：填入全部参考答案</button>' : ''}</div></div>` : ''}
       <div class="demo-sec"><h3>异常情况演示</h3><label class="swt"><input type="checkbox" data-chk="llm"${S.flags.llmBad ? ' checked' : ''}><span><b>模拟大模型输出不合规</b><br><span class="muted small">模型推荐了内容库之外的练习。规则校验会拒绝该输出并按规则回退，可在「练习结果 → 查看评估依据」中看到。需在进阶练习开始前打开。</span></span></label></div>
+      ${surveySec}
       <div class="demo-sec"><h3>真实与模拟</h3><table class="tbl"><thead><tr><th>模块</th><th>演示版本</th></tr></thead><tbody>
         <tr><td>判题（填空题、手写代码）</td><td><span class="tag green">真实</span> 浏览器内解释执行</td></tr><tr><td>能力评估、学习路径</td><td><span class="tag green">真实</span> 固定规则实时计算</td></tr>
         <tr><td>评估说明、辅导话术</td><td><span class="tag gold">模拟</span> 预设文本，代替大模型</td></tr><tr><td>小证答疑</td><td>自由提问可接入 DeepSeek。离线时使用课程问答，检测和判题沿用本地规则</td></tr><tr><td>小证的触发条件</td><td><span class="tag green">真实</span> 按作答行为实时判断</td></tr>

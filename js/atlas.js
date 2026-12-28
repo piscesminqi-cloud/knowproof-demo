@@ -11,22 +11,23 @@
   const names = { sealed:'已完成', live:'学习中', pending:'待检测', review:'待复习', open:'未开始' };
   const art = {
     // 章名锚点、竖屏锚点、局部取景框、岛上各课的站点（取景框内百分比）。
-    m1: { wide:[293,294], tall:[256,355], crop:[0,0,594,370],
+    // 严格对标 AcWing 六大模块顺序，并与两幅底图上各座岛的美术主题一一对应。
+    m1: { wide:[293,294], tall:[265,340], crop:[0,0,594,370],
       stops:[[20,68],[34,74],[47,59],[33,49],[46,35],[60,25],[76,36],[87,51],[73,57],[64,75]] },
-    m2: { wide:[872,312], tall:[767,364], crop:[594,0,574,372],
+    m2: { wide:[872,312], tall:[760,350], crop:[594,0,574,372],
       stops:[[19,67],[34,76],[51,66],[39,49],[28,34],[50,25],[69,39],[81,60]] },
-    m3: { wide:[1474,314], tall:[768,788], crop:[1172,0,602,370],
+    m3: { wide:[1474,314], tall:[265,770], crop:[1172,0,602,370],
       stops:[[20,53],[30,75],[45,60],[36,40],[58,27],[75,41],[66,67]] },
-    m4: { wide:[1493,692], tall:[248,786], crop:[1184,360,590,400],
+    m4: { wide:[1493,692], tall:[765,1170], crop:[1184,360,590,400],
       stops:[[19,59],[31,42],[47,55],[58,74],[75,58],[69,33]] },
-    m5: { wide:[878,661], tall:[251,1210], crop:[588,355,606,399],
+    m5: { wide:[878,661], tall:[260,1160], crop:[588,355,606,399],
       stops:[[21,51],[33,73],[48,56],[38,34],[62,29],[76,53]] },
-    m6: { wide:[290,688], tall:[768,1226], crop:[0,350,590,411],
+    m6: { wide:[290,688], tall:[765,755], crop:[0,350,590,411],
       stops:[[22,57],[43,43],[65,49],[52,72]] }
   };
   const paths = {
     wide: 'M293 294 C534 233 549 415 872 312 S1233 402 1474 314 C1772 256 1804 746 1493 692 S1113 760 878 661 S515 792 290 688',
-    tall: 'M256 355 C415 289 599 437 767 364 C1086 307 1080 851 768 788 S470 884 248 786 C-50 698 -45 1295 251 1210 S606 1303 768 1226'
+    tall: 'M265 340 C440 400 600 300 760 350 C960 440 120 560 265 770 C470 920 620 1040 765 1170 C590 1280 390 1270 260 1160 C160 1000 560 880 765 755'
   };
   const icons = {
     map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16M15 5v16',
@@ -36,7 +37,8 @@
     plus:'M5 12h14M12 5v14', minus:'M5 12h14',
     focus:'M12 2v3m0 14v3M2 12h3m14 0h3M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M10.5 12a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
     reset:'M4 11a8 8 0 1 1 1.4 5.5M4 5v6h6',
-    help:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9.2 9.2a2.85 2.85 0 1 1 4 2.6Q12 12.4 12 14m0 3v-.2'
+    help:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9.2 9.2a2.85 2.85 0 1 1 4 2.6Q12 12.4 12 14m0 3v-.2',
+    spark:'M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z'
   };
   const icon = (key, size = 17) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[key]}"/></svg>`;
   const route = (d, box, cls) => `<svg class="atlas-route ${cls}" viewBox="${box}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/><path d="${d}"/></svg>`;
@@ -48,6 +50,7 @@
 
   function overview() {
     const here = chapterOf(current());
+    const mapSpot = A.U.guideSpot === 'map';
     return `<div class="atlas-window atlas-ocean" aria-label="六章学习路线">
       <div class="atlas-world">
         <picture><source media="(max-width:640px)" srcset="assets/atlas-portrait.webp"><img src="assets/atlas.webp" draggable="false" alt=""></picture>
@@ -55,11 +58,14 @@
         ${chapters.map((m,i) => {
           const {wide:[x,y],tall:[u,v]} = art[m.id], count = done(m);
           const at = here === m;
-          return `<button class="atlas-isle ${at?'is-here':''} ${count===m.nodes.length?'is-done':''}" data-act="atlasChapter" data-id="${m.id}"
+          const hasReview = m.nodes.some(n => A.nodeStatus(n) === 'review');
+          const spot = mapSpot && (at || m.id === 'm2');
+          return `<button class="atlas-isle ${at?'is-here':''} ${count===m.nodes.length?'is-done':''} ${hasReview?'has-review':''} ${spot?'is-spot':''}" data-act="atlasChapter" data-id="${m.id}"
             style="--x:${x/17.74}%;--y:${y/8.87}%;--u:${u/10.24}%;--v:${v/15.36}%"
-            aria-label="${m.name}，已完成 ${count} / ${m.nodes.length}，查看章节" title="${m.desc}">
+            aria-label="${m.name}，已完成 ${count} / ${m.nodes.length}${hasReview?'，有待复习课程':''}，查看章节" title="${m.desc}">
+            ${at ? '<span class="here-ring" aria-hidden="true"></span>' : ''}
             <span class="atlas-label"><i>${count===m.nodes.length?A.icon('ok',14):serial(i+1)}</i>
-            <b>${m.name}</b><span>${count}/${m.nodes.length}</span>${A.icon('chev',13)}</span>
+            <b>${m.name}</b>${at?'<em class="isle-here">当前</em>':''}${hasReview?'<em class="isle-rev">待复习</em>':''}<span>${count}/${m.nodes.length}</span>${A.icon('chev',13)}</span>
           </button>`;
         }).join('')}
       </div>
@@ -109,8 +115,9 @@
         </div>
         <ol>${m.nodes.map((n,i) => {
           const s = A.nodeStatus(n);
-          const hint = s === 'open' ? (n.id==='bsearch' ? '推荐' : '') : names[s];
-          return `<li><button data-act="atlasVisit" data-id="${n.id}" data-from="syllabus" class="atlas-course ${s} ${n===focus?'is-active':''}">
+          const flagship = n.id === 'bsearch';
+          const hint = s === 'open' ? (flagship ? '8 步诊断 · 推荐' : '') : (flagship && s === 'live' ? '8 步 · 学习中' : names[s]);
+          return `<li><button data-act="atlasVisit" data-id="${n.id}" data-from="syllabus" class="atlas-course ${s}${flagship ? ' is-flagship' : ''} ${n===focus?'is-active':''}">
             <i>${i+1}</i><b>${n.name}</b>${hint?`<span>${hint}</span>`:''}${A.icon('chev',15)}</button></li>`;
         }).join('')}</ol>
         ${nearby.length ? `<div class="atlas-related">${focus.name}的基础
@@ -129,24 +136,32 @@
         <div class="atlas-title"><h2>知识地图</h2><span>已完成 ${count} / ${nodes.length}</span></div>
         ${A.atlasSearch()}
         <div class="atlas-switch" role="group" aria-label="选择浏览方式">${mode('map','地图')}${mode('list','目录')}</div>
+        <button class="atlas-help" data-act="drawer" data-v="atlasInfo" title="地图与小证介入说明" aria-label="地图与小证介入说明">${icon('help',18)}</button>
         ${map?`<button class="atlas-expand" data-act="atlasExpand" title="${expand}" aria-label="${expand}">${icon(a.expanded?'exit':'enter',19)}</button>`:''}
       </header>
       ${map ? chapter ? detail(chapter) : overview() : ''}
       <div class="chapters" ${map?'hidden':''}>${list}</div>
-      <footer class="atlas-foot">
+      ${!map || chapter ? `<footer class="atlas-foot">
         <div class="atlas-legend">${Object.entries(names).map(([s,name]) => `<span><i class="${s}"></i>${name}</span>`).join('')}</div>
-        <button data-act="drawer" data-v="atlasInfo">${icon('help',16)}地图与助教说明</button>
-      </footer>
+      </footer>` : ''}
     </section>`;
   };
 
   A.drawers.atlasInfo = () => ({
-    title:'地图与助教说明',
+    title:'小证陪伴模式与地图说明',
     body:`<article class="atlas-info">
-      <h3>怎样选课？</h3><p>六座岛对应六章。点击岛屿，再点站点或课名即可学习。虚线是建议顺序，任何一课都能直接进入。</p>
-      <p>点击「学习位置」找到上次学习的课程。也可以搜索课名或切换到目录。放大后拖动查看，按 Esc 返回。</p>
-      <h3>怎样算完成？</h3><p>短课三题全对后标为已完成。二分查找需要通过独立检测和四星任务。</p>
-      <h3>小证可以帮你什么？</h3>${Object.values(A.MODES).map(([title,,text]) => `<p><b>${title}</b>　${text}。</p>`).join('')}
+      <h3>小证如何带着你学？（四种按需介入）</h3>
+      <p class="atlas-info-lead">不同于直接给答案的普通 AI，小证只在合适时机以四种方式出现，帮你定位薄弱点、逐步撤去提示：</p>
+      ${A.aiModesGrid()}
+      <h3>六座岛怎么学？（对标 AcWing 算法基础课）</h3>
+      <p>六座岛按 <b>基础算法 → 数据结构 → 搜索与图论 → 数学知识 → 动态规划 → 贪心</b> 排列。点击岛屿进入站点，虚线为建议学习路径，任意一课都可直接进入。</p>
+      <p>点「学习位置」快速回到上次停下的课程；也可搜索课名或切到目录视图，放大后拖动浏览，按 Esc 返回。</p>
+      <h3>怎样算真正掌握？</h3>
+      <p>短课三题全对后标为已完成。核心课「二分查找」需完成五项能力诊断，并通过<b>无提示独立检测 + 四星迁移任务</b>才盖章记为已掌握——带提示答对只留过程记录。</p>
+      <div class="atlas-info-actions">
+        <span class="faint small">想重新匹配学习起点或再认一遍路？</span>
+        <button class="btn ghost sm" data-act="guideReplay">重看新手引导</button>
+      </div>
     </article>`
   });
 
@@ -175,17 +190,46 @@
   };
   A.acts.atlasLocate = d => A.locateTopic(d.id);
   A.acts.atlasCurrent = () => A.locateTopic(current());
+  // 镜头飞行：从全景推近到章节取景框，或从取景框拉回全景。只动 .atlas-world 的 transform，由合成器完成。
+  const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce), (max-width:640px)').matches;
+  let flying = false;
+  const cropView = id => {
+    const [cx,cy,cw,ch] = art[id].crop, z = Math.min(1774/cw, 887/ch), edge = .5/z;
+    const x = clamp((cx+cw/2)/1774, edge, 1-edge), y = clamp((cy+ch/2)/887, edge, 1-edge);
+    return `translate(${(.5-x*z)*100}%,${(.5-y*z)*100}%) scale(${z})`;
+  };
+  const clamp = (v,min,max) => Math.min(max, Math.max(min, v));
+  function fly(id, from, to, done) {
+    const view = document.querySelector('#map .atlas-ocean');
+    const world = view?.querySelector('.atlas-world');
+    if (!world || still() || !world.animate) { done?.(); return; }
+    flying = true;
+    view.classList.add('is-flying');
+    const anim = world.animate([{ transform: from ?? getComputedStyle(world).transform }, { transform: to ?? world.style.transform }],
+      { duration: done ? 560 : 520, easing: 'cubic-bezier(.65,0,.3,1)', fill: done ? 'forwards' : 'none' });
+    const end = () => { flying = false; if (done) done(); else view.classList.remove('is-flying'); };
+    anim.onfinish = end;
+    anim.oncancel = end;
+  }
   A.acts.atlasChapter = d => {
     const m = chapters.find(c=>c.id===d.id);
-    if (!m) return false;
-    select(m);
-    return redraw('.atlas-back');
+    if (!m || flying) return false;
+    const go = () => {
+      A.U.guideSpot = '';
+      select(m);
+      redraw('.atlas-back');
+    };
+    fly(m.id, null, cropView(m.id), go);
+    return false;
   };
   A.acts.atlasBack = () => {
     const a = state(), id = a.chapter;
+    if (flying) return false;
     a.chapter = a.selected = '';
     if (a.cameras) delete a.cameras.world;
-    return redraw(`.atlas-isle[data-id="${id}"]`);
+    redraw(`.atlas-isle[data-id="${id}"]`);
+    if (art[id]) fly(id, cropView(id), null);
+    return false;
   };
   A.acts.atlasView = d => {
     if (!['map','list'].includes(d.v)) return false;

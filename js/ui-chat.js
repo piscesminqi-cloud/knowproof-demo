@@ -24,7 +24,7 @@
   }
   const prompts = {
     overview:'这个知识点讲的是什么？', walkthrough:'能把例题再讲一遍吗？',
-    pitfalls:'最容易出错的地方在哪里？', algorithm:'可以看看伪代码吗？', rules:'怎样作答和重练？',
+    pitfalls:'最容易出错的地方在哪里？', algorithm:'可以看看核心代码怎么写吗？', rules:'怎样作答和重练？',
     review:'能讲讲这道题的解法吗？'
   };
   const context = () => {
@@ -70,7 +70,64 @@
   A.chatHasTurns = () => turns().length > 0;
   A.currentChatTurn = () => turns().at(-1);
 
-  // 仅提供课程与进度摘要，不传学生姓名、代码、作答原文、日志或其他页面的对话。
+  A.chatScopeKey = scope;
+  const getDraft = () => {
+    const map = A.U?.chatDrafts || (A.U ? (A.U.chatDrafts = {}) : {});
+    return map[scope()] || '';
+  };
+  const setDraft = (val, fromIns) => {
+    if (!A.U) return;
+    const map = A.U.chatDrafts || (A.U.chatDrafts = {});
+    map[scope()] = val;
+    if (!fromIns && A.U.ins) A.U.ins.chat = val;
+  };
+  A.getChatDraft = getDraft;
+  A.setChatDraft = setDraft;
+
+  // 第 3、5 节共用推演状态，生成界面摘要和模型最小必要上下文（不透露后续答案、整份画像或未提交试题）
+  function lessonLiveBrief() {
+    const s = A.S;
+    if (s.stage !== 'material') return null;
+    const idx = Number.isInteger(s.lessonIndex) ? s.lessonIndex : 0;
+    if (idx === 2 && A.lesson?.walkState) {
+      const st = A.lesson.walkState();
+      const { w, q, x, run, step, ended, cur, mode, isShrunk, showL, showR } = st;
+      const ui = ended
+        ? `第 3 节 · 查找结束，停在下标 ${run.l}（${q[run.l]} 分）`
+        : isShrunk
+          ? `第 3 节 · 第 ${step + 1} 轮已收缩至 [${showL}, ${showR}]`
+          : `第 3 节 · 第 ${step + 1} 轮 · [${cur.l}, ${cur.r}] · mid = ${cur.mid} (${q[cur.mid]} 分)`;
+      const optNames = { keepLeftMid: '保留左侧含中点', keepLeftNoMid: '排除中点找左边', keepRight: '保留右侧', found: '已经找到' };
+      const lines = [
+        `第 3 节（${mode === 'try' ? '自己试试' : '先看示范'}）：在升序数组 q = [${q.join(', ')}] 中找第一个 >= ${x} 的下标。`,
+        ended
+          ? `当前已结束，停在下标 ${run.l}（成绩 ${q[run.l]}）。`
+          : `当前第 ${step + 1} 轮，区间 [${showL}, ${showR}]${!isShrunk ? `，mid = ${cur.mid}，q[${cur.mid}] = ${q[cur.mid]}` : ''}。`,
+      ];
+      if (!ended && w.picked) lines.push(`学生刚刚选择了「${optNames[w.picked] || w.picked}」${w.state === 'wrong' ? '（判断有误）' : '（判断正确）'}。`);
+      if (w.counter) lines.push('当前正在查看「排除中点会漏掉答案」的对照反例。');
+      if (w.twoElem) lines.push('当前正在查看两个数的最小例子。');
+      if (!ended && mode === 'try' && !isShrunk) lines.push('可选操作：保留左侧含中点 / 排除中点找左边 / 保留右侧 / 已经找到。请启发学生结合当前相邻元素思考，不要直接替学生选答案。');
+      return { ui, model: lines.join('\n') };
+    }
+    if (idx === 4 && A.lesson?.sec5State) {
+      const st = A.lesson.sec5State();
+      const { s: s5, q, first, step, ended, l, r, mid } = st;
+      const goal = first ? `第一个 >= ${s5.x}` : `最后一个 <= ${s5.x}`;
+      const plusTxt = first ? '向下取整' : (s5.plus ? '向上取整 (+1)' : '去掉了 +1');
+      const ui = `第 5 节 · ${goal} · [${l}, ${r}]${mid != null ? ` · mid=${mid}` : ''}（${plusTxt}）`;
+      const lines = [
+        `第 5 节（两种边界对照）：数组 q = [${q.join(', ')}]，当前目标「${goal}」，mid 写法：${plusTxt}。`,
+        ended ? `当前停在区间 [${l}, ${r}]。` : `第 ${step + 1} 轮，区间 [${l}, ${r}]，mid = ${mid}（q[${mid}] = ${q[mid]}）。`,
+      ];
+      if (s5.bugPhase === 1) lines.push('学生正在试验去掉 +1：第一轮 mid 与 l 重合，等待观察区间是否缩小。');
+      else if (s5.bugPhase === 2) lines.push('已展示连续两轮区间不变的死循环对照。');
+      return { ui, model: lines.join('\n') };
+    }
+    return null;
+  }
+
+  // 仅提供课程与必要任务摘要，不传学生姓名、整份画像、后续答案、日志或未提交试题。
   function learningSummary() {
     const s = A.S, n = course();
     if (n) {
@@ -87,17 +144,15 @@
       return [`课程：${n.chapter.name} · ${n.name}。${l.intro}`, l.example, ...l.steps, l.tip].join('\n').slice(0,1200);
     }
     const lines = ['课程：二分查找。环节：' + D.STAGES[K.stageIdx(s.stage)].name + '。'];
-    if (s.stage === 'home') lines.push('可从猜数字开始，也可在知识地图选择任一知识点。');
+    if (s.stage === 'home') lines.push('核心例题是「定位第一个引入 Bug 的代码版本（耗时 ≥ 60 ms 触发告警）」，也可在知识地图选择任一知识点。');
     if (s.stage === 'material') {
-      const i = s.lessonIndex || 0;
-      lines.push(`第 ${i + 1} 节，${A.lesson.titles[i]}。`);
-    }
-    if (s.rapid.done && !['home','material'].includes(s.stage)) {
-      const dims = K.diagnose(s).dims;
-      lines.push(D.DIMS.map(d => {
-        const v = dims[d.id];
-        return d.name + (v.level ? ' L' + v.level + (v.phase === 'seal' ? ' 已验证' : ' 未验证') : ' 未评估');
-      }).join('，'));
+      const liveBrief = lessonLiveBrief();
+      if (liveBrief) {
+        lines.push(liveBrief.model);
+      } else {
+        const i = s.lessonIndex || 0;
+        lines.push(`第 ${i + 1} 节，${A.lesson.titles[i]}。`);
+      }
     }
     if (s.stage === 'support' && s.support.cur) {
       const c = s.support.cur;
@@ -149,18 +204,27 @@
     if (u.check !== check) return;
     delete u.check;
     // 配好服务后可以发起请求，收到有效回答才显示在线。
+    u.chatModel = typeof status?.model === 'string' ? status.model : '';
     u.chatIssue = status?.issue === 'auth' ? 401 : status?.issue === 'balance' ? 402 : '';
     u.chatMode = status?.configured === true && !u.chatIssue ? 'ready' : 'offline';
+    u.chatProbed = true;
     update(u);
     return u.chatMode === 'ready';
   }
 
-  A.acts.chat = () => {
+  A.acts.chat = (d) => {
+    A.cancelRemindTimer?.();
+    A.clearDelayPrompt?.();
     const u = A.U;
+    u.topMore = false;
+    A.markGuide?.('chatPane');
+    if (d?.from === 'header' && u.drawer === 'chat' && !u.chatCollapsed) {
+      u.drawer = null;
+      return;
+    }
     u.drawer = 'chat';
-    const key = scope();
-    if (u.chatScope !== key) u.ins.chat = '';
-    u.chatScope = key;
+    u.chatCollapsed = false;
+    u.chatScope = scope();
     if (!waiting()) checkService(u);
   };
   A.acts.chatRefresh = () => {
@@ -258,7 +322,7 @@
     const turn = { question, scope:scope(), id:++nextTurnId };
     A.U.chat.push(turn);
     if (A.U.chat.length > 48) A.U.chat.shift();
-    const concept = ['guess','plus1','sorted','tpl','overflow'].includes(id);
+    const concept = ['pass_first','guess','boundary_line','keep_mid','dup_value','loop_end','plus1','sorted','tpl','two_elem','not_found','overflow','double_once','log_est','two_runs'].includes(id);
     // 课程的评估、判题和分级提示都由原规则执行。网络仅用于自由提问和概念讲解。
     if (live() && (!id || concept)) {
       if (!course()) K.note(A.S, 'ondemand', '向小证提问（DeepSeek）');
@@ -278,9 +342,12 @@
 
   A.acts.ask = d => send(label(d.q), d.q);
   A.acts.send = () => {
-    const q = (A.U.ins.chat || '').trim();
+    // 发送前再次校验当前场景与权限，使用当前场景的独立草稿，绝不跨节误发
+    const curScope = scope();
+    A.U.chatScope = curScope;
+    const q = getDraft().trim();
     if (send(q) === false) return false;
-    A.U.ins.chat = '';
+    setDraft('');
     A._focusChat = true;
   };
 
@@ -294,12 +361,34 @@
     return me + `<div class="msg ai"><div class="bub">${content}</div></div>`;
   };
 
+  function currentContextSummary() {
+    const n = course();
+    if (n) return `当前：${n.name}`;
+    const s = A.S;
+    if (s.stage === 'home') return '当前：知识地图首页（左侧地图可直接点击操作）';
+    if (s.stage === 'material') {
+      const liveBrief = lessonLiveBrief();
+      if (liveBrief) return liveBrief.ui;
+      const idx = Number.isInteger(s.lessonIndex) ? s.lessonIndex : 0;
+      return `第 ${idx + 1} / 8 节 · ${A.lesson?.titles?.[idx] || ''}`;
+    }
+    const stageName = D.STAGES[K.stageIdx(s.stage)]?.name || '二分查找';
+    return `二分查找 · ${stageName}`;
+  }
+
   A.drawers.chat = () => {
+    // 非模态侧栏保持打开时，仅在从受限页切回正常学习页且尚未探测过在线服务时探测一次，避免离线状态下死循环重绘
+    if (restricted()) {
+      A.U.chatProbed = false;
+    } else if (A.U.drawer === 'chat' && canConnect() && !live() && !A.U.check && !A.U.chatIssue && !A.U.chatProbed && A.U.chatMode === 'offline' && !waiting()) {
+      checkService(A.U);
+    }
     const [intro, topics] = context(), list = turns(), busy = waiting();
     const checking = A.U.chatMode === 'checking' && !restricted();
     const online = live() && A.U.chatMode === 'online';
+    const providerTag = !A.U.chatModel || /deepseek/i.test(A.U.chatModel) ? 'DeepSeek' : '智能助教';
     const mode = A.quiet() ? '答题规则' : restricted() ? '课程问答' : checking ? '连接中' :
-      online ? 'DeepSeek 在线' : live() ? 'DeepSeek' : '离线问答';
+      online ? `${providerTag} 在线` : live() ? providerTag : '离线问答';
     const remaining = topics.filter(id => A.quiet() || dynamic(id) || !list.some(t => t.question === label(id) && (t.reply || t.local)));
     const limit = list.length && !topics.some(dynamic) ? 2 : 4;
     const suggestions = !busy && topics.length ? `<div class="as-qs">
@@ -310,14 +399,21 @@
     const greeting = `<div class="chat-welcome">${actor}
       <h3>你好，我是小证</h3><p>${esc(intro)}</p></div>`;
     const canRetry = !busy && !checking && canConnect();
-    const body = `<div class="chat" role="log" aria-live="polite">${list.length ? list.map(t => renderTurn(t,canRetry)).join('') : greeting}</div>${suggestions}`;
-    const helper = A.quiet() ? '答题中仅说明题意和规则' : live() ? '提问、近期对话和学习摘要会发送给 DeepSeek' :
-      checking ? '正在检查连接' : A.U.chatIssue ? errorMessage(A.U.chatIssue) : '使用本地课程讲解';
+    const remind = !course() && !A.quiet() && A.remindModeBar ? A.remindModeBar('chat-remind') : '';
+    const body = `${remind}<div class="chat" role="log" aria-live="polite">${list.length ? list.map(t => renderTurn(t,canRetry)).join('') : greeting}</div>${suggestions}`;
+    const helper = A.quiet() ? '答题中仅说明题意和规则' : A.U.chatIssue ? errorMessage(A.U.chatIssue) : '';
     const refresh = canRetry && !live() ? '<button data-act="chatRefresh">刷新连接</button>' : '';
+    const clearBtn = list.length && !busy ? '<button data-act="chatClear">清空对话</button>' : '';
+    const meta = (helper || refresh || clearBtn)
+      ? `<div class="chat-meta">${helper ? `<span role="status">${helper}</span>` : '<span></span>'}${refresh}${clearBtn}</div>`
+      : '';
     const foot = `<div class="chat-in">
-        <textarea class="in" rows="2" maxlength="1000" data-in="chat" data-enter="send" placeholder="${A.quiet() ? '想了解哪条规则？' : '输入你的问题…'}" aria-label="输入问题">${esc(A.U.ins.chat || '')}</textarea>
+        <textarea class="in" rows="2" maxlength="1000" data-in="chat" data-enter="send" placeholder="${A.quiet() ? '输入想了解的规则…' : '有疑问，随时问小证…'}" aria-label="输入问题">${esc(getDraft())}</textarea>
         ${busy ? '<button class="btn sm" data-act="chatStop" aria-label="停止回答">停止</button>' : `<button class="btn sm" data-act="send" aria-label="发送"${checking ? ' disabled' : ''}>${A.icon('send', 18)}</button>`}
-      </div><div class="chat-meta"><span role="status">${helper}</span>${refresh}${list.length && !busy ? '<button data-act="chatClear">清空对话</button>' : ''}</div>`;
-    return { title:'问小证', leading:list.length ? actor : '', sub:mode, body, foot, cls:'chatd' + (online ? ' connected' : '') };
+      </div>${meta}`;
+    const sheetHandle = `<button type="button" class="sheet-handle" data-act="chatSheetToggle" aria-label="${A.U.chatCollapsed ? '展开小证面板' : '收起小证面板'}"><span></span></button>`;
+    const headActs = `<button class="chat-fold-btn" data-act="chatSheetToggle">${A.U.chatCollapsed ? '展开' : '收起'}</button>`;
+    const ctxBar = `<div class="chat-ctx"><span>${esc(currentContextSummary())}</span><button class="chat-jump" data-act="chatJumpMain">回到当前轮次</button></div>`;
+    return { title:'问小证', leading:list.length ? actor : '', sub:mode, body, foot, nonModal:true, sheetHandle, headActs, ctxBar, cls:'chatd' + (online ? ' connected' : '') };
   };
 })();

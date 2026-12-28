@@ -48,14 +48,63 @@
     const ac = results.filter((r) => r.verdict === 'AC').length;
     return { results, ac, total: results.length, allAC: ac === results.length, ce: ce ? `第 ${ce.line} 行：${ce.msg}` : null };
   }
+  /* 独立检测公开样例试跑：仅执行 1 组公开样例，不暴露隐藏边界测试点 */
+  function judgeSample(task, src) {
+    const sample = task.publicSample || task.tests[0];
+    if (!sample) return null;
+    return judgeSrc({ ...task, tests: [sample] }, src);
+  }
+
+  /* ---------- 轻量学习偏好、本地问卷与旧存档归一化 ---------- */
+  const PROFILE_OPTS = {
+    entry: ['first', 'code', 'boundary', 'practice'],
+    studyMode: ['demo', 'try'],
+    remindMode: ['proactive', 'stuck', 'manual'],
+    guides: ['homeTour', 'lessonTour', 'home', 'entry', 'walk', 'walkMode', 'sec1', 'sec5Bug', 'remind', 'chatPane'],
+    surveyLevel: ['zero', 'some', 'contest'],
+    surveyPain: ['boundary', 'order', 'stuck'],
+    surveyRemind: ['proactive', 'stuck', 'manual'],
+  };
+  function defaultProfile() {
+    return { entry: {}, studyMode: 'try', remindMode: 'stuck', guides: {}, survey: null };
+  }
+  function normalizeSurvey(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const out = {};
+    if (PROFILE_OPTS.surveyLevel.includes(raw.level)) out.level = raw.level;
+    if (PROFILE_OPTS.surveyPain.includes(raw.pain)) out.pain = raw.pain;
+    if (PROFILE_OPTS.surveyRemind.includes(raw.remind)) out.remind = raw.remind;
+    if (!out.level && !out.pain && !out.remind) return null;
+    out.at = typeof raw.at === 'number' && Number.isFinite(raw.at) ? raw.at : Date.now();
+    return out;
+  }
+  function normalizeProfile(raw) {
+    const base = defaultProfile();
+    if (!raw || typeof raw !== 'object') return base;
+    if (raw.entry && typeof raw.entry === 'object') {
+      for (const [topic, value] of Object.entries(raw.entry)) {
+        if (typeof topic === 'string' && PROFILE_OPTS.entry.includes(value)) base.entry[topic] = value;
+      }
+    }
+    if (PROFILE_OPTS.studyMode.includes(raw.studyMode)) base.studyMode = raw.studyMode;
+    if (PROFILE_OPTS.remindMode.includes(raw.remindMode)) base.remindMode = raw.remindMode;
+    if (raw.guides && typeof raw.guides === 'object') {
+      for (const k of PROFILE_OPTS.guides) {
+        if (raw.guides[k] === true) base.guides[k] = true;
+      }
+    }
+    base.survey = normalizeSurvey(raw.survey);
+    return base;
+  }
 
   /* ---------- 会话与证据 ---------- */
   function newSession(persona) {
     return { v: 2, persona: persona || 'me', stage: 'home', reached: 0, started: false, paused: false,
+      profile: defaultProfile(),
       evidence: [], log: [], rapid: { version:2, idx: 0, ans: {}, done: false }, reflect: null,
       deep: { plan: null, idx: 0, done: false, results: {} },
       support: { rounds: [], cur: null, offered: false, done: false },
-      verify: { status: null, parts: null, tries: 0 }, star4: { status: null }, star5: { status: null },
+      verify: { status: null, parts: null, tries: 0, passed: {} }, star4: { status: null }, star5: { status: null },
       path: { choice: null }, snaps: {}, flags: { llmBad: false } };
   }
   const stageIdx = (id) => D.STAGES.findIndex((s) => s.id === id);
@@ -70,13 +119,36 @@
   }
   function note(S, kind, text) { S.log.push({ t: Date.now(), kind, text, stage: S.stage }); }
 
+  /* ---------- 独立检测：按题取最新记录与已封章题目映射（支持分维封章、增量复验） ---------- */
+  const VERIFY_TASKS = ['vcode', ...D.VERIFY.mcq.map((m) => m.id), 'vprog'];
+  function verifyLatest(S) {
+    const map = {};
+    for (const e of S.evidence) {
+      if (e.stage === 'verify' && e.task) map[e.task] = e;
+    }
+    return VERIFY_TASKS.map((t) => map[t]).filter(Boolean);
+  }
+  function verifyPassed(S) {
+    const out = {};
+    if (S.verify?.passed && typeof S.verify.passed === 'object') {
+      for (const t of VERIFY_TASKS) if (S.verify.passed[t]) out[t] = S.verify.passed[t];
+      return out;
+    }
+    // 兼容旧存档：从历史独立检测记录中提取已通过题目
+    for (const e of verifyLatest(S)) {
+      if (e.ok === 1) out[e.task] = e.id;
+    }
+    return out;
+  }
+
   /* ---------- Learning State：五维画像 + 综合标签（全部由规则产生） ---------- */
   function dimState(S, dim) {
     const all = S.evidence.filter((e) => e.dims.includes(dim));
     const evs = all.filter((e) => e.ok !== null && e.ok !== undefined);
     const st = (s) => evs.filter((e) => e.stage === s);
-    // 先按轮次取齐同一能力的题，再区分漏答和答错。不能用上一轮作答补齐本轮。
+    // 独立检测按题取最新记录（已通过的题锁定封章，增量复验只更新未通过题）；星级任务按最新轮次取记录。
     const latest = (s) => {
+      if (s === 'verify') return verifyLatest(S).filter((e) => e.dims.includes(dim));
       const rows = all.filter((e) => e.stage === s);
       const last = rows[rows.length - 1];
       return last ? rows.filter((e) => e.try === last.try) : [];
@@ -113,7 +185,7 @@
     const l1 = D.DIMS.filter((d) => dims[d.id].level === 1).map((d) => d.id);
     const weakCore = core.filter((id) => has(id) && dims[id].level <= 2);
     const coreSealed = S.verify.status === 'pass' && core.every((id) => dims[id].phase === 'seal');
-    const missing = ['concept', 'reasoning', 'code'].filter((id) => !has(id));
+    const missing = ['concept', 'reasoning', 'code', 'complexity'].filter((id) => !has(id));
     const names = (a) => a.map((id) => DIM_NAME[id]).join('、');
     let label;
     if (!D.DIMS.some((d) => has(d.id))) label = { key: 'none', name: '暂无评估', detail: '作答记录不足，暂不给出评估。', focus: [] };
@@ -123,7 +195,7 @@
     else if (missing.length) label = { key: 'pending', name: '作答记录不足', detail: `${names(missing)}尚无足够的作答记录，需要补充练习后再评估。`, focus: [] };
     else if (S.verify.status === 'partial' || S.verify.status === 'fail') label = { key: 'pending', name: '独立检测待完成', detail: '这次检测还没有验证全部核心能力。请完成四道题后再查看结果。', focus: [] };
     else if (lowConf.length >= 2 && !coreSealed) label = { key: 'unsure', name: '掌握但信心不足', detail: `你有 ${lowConf.length} 道题答对了，但把握程度选了「不太确定」。可以对照作答记录，看看自己低估了哪些能力。`, focus: [] };
-    else if (!has('transfer')) label = { key: 'tna', name: '基础掌握，迁移待评估', detail: '概念、推理和代码表现正确。迁移能力尚未评估，不作推断。', focus: ['transfer'] };
+    else if (!has('transfer')) label = { key: 'tna', name: '基础掌握，迁移待评估', detail: '概念、推理、代码和复杂度表现正确。迁移能力尚未评估，不作推断。', focus: ['transfer'] };
     else if (dims.transfer.level <= 2) label = { key: 'tlow', name: '基础掌握，迁移不足', detail: '标准写法表现稳定；条件发生变化后，还不能独立写出正确的代码。', focus: ['transfer'] };
     else if (coreSealed && dims.transfer.phase !== 'seal') label = { key: 'tna', name: '核心能力已验证，迁移待验证', detail: '概念、推理、代码、复杂度均已通过独立检测。迁移能力需要通过四星任务验证。', focus: ['transfer'] };
     else if (!D.DIMS.every((x) => dims[x.id].phase === 'seal')) label = { key: 'pending', name: '表现稳定，待独立检测', detail: '已评估的能力表现稳定。接下来需要独立完成检测和四星任务，验证这五项能力。', focus: [] };
@@ -137,6 +209,54 @@
     const d = diagnose(S).dims;
     return D.DIMS.every((x) => d[x.id].level >= 3 && d[x.id].phase === 'seal');
   };
+
+  /* ---------- 基于真实作答证据的复习建议（按实际错误选项与轨迹归因，通过独立验证后自动撤下） ---------- */
+  function reviewAdvice(S) {
+    const dg = diagnose(S);
+    const evs = S.evidence.filter((e) => e.stage !== 'support' && e.ok !== null && e.ok !== undefined && e.ok < 1);
+    if (!evs.length) return [];
+    const items = [];
+    const pushIf = (id, dim, match, reason, action, sec, preset) => {
+      if (dg.dims[dim]?.phase === 'seal') return;
+      const hits = evs.filter(match);
+      if (!hits.length) return;
+      items.push({ id, dim, reason, action, sec, preset: preset || '', ids: hits.map((e) => e.id) });
+    };
+    const isCompileErr = (e) => /编译|语法/.test(e.note || '');
+    pushIf('mid_round', 'reasoning',
+      (e) => e.misc === 'mid_round' || e.task === 'q3' || e.task === 'counter',
+      '上次只剩两个位置时，左端点没有前进（写 l = mid 漏了 +1）',
+      '用两个数再试一次', 4, 'twoElem');
+    pushIf('code_syntax', 'code',
+      (e) => ['fix', 'vprog'].includes(e.task) && isCompileErr(e),
+      '上次编程题代码未通过语法/编译检查，先修正语法再核对边界',
+      '回看代码结构与边界', 3, '');
+    pushIf('no_exist_check', 'code',
+      (e) => e.misc === 'no_exist_check' || e.task === 'q4' || (['fix', 'vcode', 'vprog'].includes(e.task) && !isCompileErr(e)),
+      '循环结束时停下的位置不一定是目标值，边界更新或「找不到」检查仍有遗漏',
+      '回看边界与找不到处理', 5, 'notFound');
+    pushIf('first_last_mix', 'reasoning',
+      (e) => e.misc === 'first_last_mix',
+      '遇到重复值时把「第一个」当成了「最后一个」，混淆了首尾收缩方向',
+      '回看重复值区间推演', 2, 'main');
+    pushIf('q2_trace', 'reasoning',
+      (e) => e.task === 'q2' && e.misc !== 'first_last_mix',
+      '代码追踪题输出下标有误，建议按每轮区间和中点重走一遍步骤',
+      '重走一遍区间推演', 2, 'main');
+    pushIf('concept_cut', 'concept',
+      (e) => e.misc === 'dup_forbid' || e.task === 'q1' || e.task === 'explain' || e.task === 'v2',
+      '判断能否用二分时，还没有抓住「存在一条分界线」这个前提',
+      '回看分界线条件', 1, '');
+    pushIf('complexity', 'complexity',
+      (e) => e.task === 'q5' || e.task === 'complexity' || e.task === 'v3',
+      '估算循环次数时，还没有把每次折半和 2 的幂次对应起来',
+      '回看折半效率演示', 6, '');
+    pushIf('transfer', 'transfer',
+      (e) => e.task === 'variant' || e.task === 'star4',
+      '条件改变后（如降序或旋转数组），直接套用升序写法容易出错',
+      '对照两种边界再推导一次', 4, '');
+    return items;
+  }
 
   /* ---------- 03 基础练习（Rapid Probe） ---------- */
   function rapidFinish(S) {
@@ -165,19 +285,21 @@
   /* 进阶练习固定 3 题：第 1 题按初步评估选择，第 2 题代码改错，第 3 题变式应用 */
   function pickDeep(S) {
     const d = diagnose(S); const lv = (id) => d.dims[id].level;
-    const assessed = ['concept', 'reasoning', 'code'].filter((id) => lv(id) !== null);
+    const assessed = ['concept', 'reasoning', 'code', 'complexity'].filter((id) => lv(id) !== null);
     const low = Math.min(...assessed.map(lv));
     const dim = low <= 2 ? assessed.find((id) => lv(id) === low) : null;
     const skipped = S.evidence.some((e) => e.stage === 'rapid' && e.ok === null);
     let target, reason;
     if (dim === 'concept') { target = 'explain'; reason = '先用自己的话解释二分查找的原理，再试着改一段代码。'; }
     else if (dim === 'reasoning') { target = 'counter'; reason = '先找一组能让程序出错的数字，看看推理在哪一步出了问题。'; }
-    else if (dim === 'code') { target = 'complexity'; reason = '先估算循环次数，再动手修复代码中的边界错误。'; }
+    else if (dim === 'complexity') { target = 'complexity'; reason = '先确认百万级数据的循环次数估算，再动手修复边界错误和完成变式应用。'; }
+    else if (dim === 'code') { target = 'complexity'; reason = '先确认百万级数据的循环次数估算，再动手修复代码中的边界错误。'; }
     else if (!lv('concept')) { target = 'explain'; reason = '基础练习还没有概念理解的作答记录。第 1 题请你用自己的话解释二分的原理。'; }
     else if (!lv('reasoning')) { target = 'counter'; reason = '算法推理尚未评估。第 1 题请你构造一个反例，看看程序在哪一步出错。'; }
+    else if (!lv('complexity')) { target = 'complexity'; reason = '复杂度分析尚未评估。第 1 题先估算循环次数，再完成代码改错和变式应用。'; }
     else if (skipped) { target = 'complexity'; reason = '基础练习中有跳过的题目。接下来检查复杂度分析、代码改错和变式应用，补充作答记录。'; }
     else if (d.lowConf.length >= 2) { target = 'followup'; reason = '基础练习全部答对，但把握程度偏低。第 1 题请你说明作答理由，用来确认理解是否扎实。'; }
-    else { target = 'complexity'; reason = '基础练习全部答对。第 1 题补充复杂度分析，后两题提高难度，考察代码改错和变式应用。'; }
+    else { target = 'complexity'; reason = '基础练习全部答对。第 1 题进一步确认百万级数据的复杂度估算，后两题提高难度，考察代码改错和变式应用。'; }
     const tasks = [target, 'fix', 'variant'];
     const plan = { tasks, reason, target, fallback: false, llm: tasks.slice() };
     if (S.flags.llmBad) { plan.llm = ['graph_dp_quiz', 'fix', 'variant']; plan.fallback = true; }
@@ -195,11 +317,21 @@
         noteText = `解释覆盖了 ${hits.length} / ${T.rubric.length} 个要点`;
       } else if (T.kind === 'mcq') { ok = p.a === T.answer ? 1 : 0; noteText = `选择 ${p.a}`; }
       else if (T.kind === 'code' || T.kind === 'src') {
-        const pass = (c) => { const j = T.kind === 'src' ? judgeSrc(D.PROG[T.prog], c) : judge(D.CODE[T.codeTask], c); return j && j.allAC; };
-        const idx = p.runs.findIndex(pass);
-        ok = idx === 0 ? 1 : idx > 0 && idx <= 2 ? 0.5 : 0;
-        analysis = { runs: p.runs.length, passAt: idx, last: T.kind === 'src' ? p.runs[p.runs.length - 1] : null };
-        noteText = idx === 0 ? '第 1 次运行即全部通过' : idx > 0 ? `第 ${idx + 1} 次运行全部通过` : `运行 ${p.runs.length} 次，仍有测试点未通过`;
+        const evalRun = (c) => (T.kind === 'src' ? judgeSrc(D.PROG[T.prog], c) : judge(D.CODE[T.codeTask], c));
+        const judged = p.runs.map((c) => evalRun(c));
+        const ceCount = T.kind === 'src' ? judged.filter((j) => j && j.ce).length : 0;
+        const logicRuns = T.kind === 'src' ? judged.filter((j) => j && !j.ce) : judged.filter(Boolean);
+        const passLogicIdx = logicRuns.findIndex((j) => j.allAC);
+        const lastRun = p.runs.length ? p.runs[p.runs.length - 1] : null;
+        const lastJudge = judged.length ? judged[judged.length - 1] : null;
+        ok = passLogicIdx === 0 ? 1 : passLogicIdx > 0 && passLogicIdx <= 2 ? 0.5 : 0;
+        analysis = { runs: p.runs.length, logicRuns: logicRuns.length, ceCount, passAt: passLogicIdx, last: T.kind === 'src' ? lastRun : null };
+        noteText = passLogicIdx === 0
+          ? (ceCount ? `修正 ${ceCount} 次语法/编译错误后，首次有效运行即全部通过（语法错不扣算法分）` : '第 1 次运行即全部通过')
+          : passLogicIdx > 0
+            ? (ceCount ? `第 ${passLogicIdx + 1} 次有效运行全部通过（另有 ${ceCount} 次语法/编译错误未计入扣分）` : `第 ${passLogicIdx + 1} 次运行全部通过`)
+            : lastJudge?.ce ? `代码无法通过编译（${lastJudge.ce}）`
+            : `有效运行 ${logicRuns.length} 次，仍有测试点未通过`;
       } else if (T.kind === 'counter') {
         const task = D.CODE[T.codeTask];
         const found = p.tries.slice(0, 3).findIndex((t) => runBinary(task.setup(task.initial, t)).verdict === 'TLE');
@@ -223,12 +355,15 @@
   function pickStrategy(S, newRound = false) {
     const d = diagnose(S);
     const retry = S.verify.status === 'partial' || S.verify.status === 'fail';
-    // 补差只看本次检测中已经作答但未通过的题。漏答可直接重测。
-    const failed = new Set(S.evidence.filter((e) => e.stage === 'verify' && e.try === S.verify.tries && e.ok != null && e.ok < 1).flatMap((e) => e.dims));
+    // 补差只看独立检测中仍未通过（最新作答 < 1）的题；已通过的题已封章，漏答可直接复验。
+    const failed = new Set(verifyLatest(S).filter((e) => e.ok != null && e.ok < 1).flatMap((e) => e.dims));
     const weak = ORDER.filter((id) => retry ? failed.has(id) : d.dims[id].level !== null && d.dims[id].level <= 2)
       .sort((a, b) => d.dims[a].level - d.dims[b].level);
     let list = weak.map((id) => STRAT_OF[id]);
-    if (!retry && d.label.key === 'gap' && weak.includes('concept')) list = ['s1', 's4', ...list];
+    // 严格遵守「未评估不推断」：仅在存在真实薄弱证据时才推荐对应策略；基础缺口且概念薄弱时优先概念讲解 s1
+    if (!retry && d.label.key === 'gap' && weak.includes('concept')) {
+      list = ['s1', ...list.filter((s) => s !== 's1')];
+    }
     if (!retry && d.label.key === 'unsure') list.push('s6');
     // 同一次辅导不重复推荐。新一轮优先换一种方式，保留仍然适用的旧策略。
     const done = newRound ? [] : currentRounds(S).map((r) => r.strategy);
@@ -299,21 +434,75 @@
   function supportMore(S) { if (canSupportMore(S)) offer(S); }
   function supportDone(S) { if (S.support.cur && S.support.cur.decision === 'accept' && !S.support.cur.finished) supportGiveUp(S); S.support.cur = null; S.support.done = true; S.snaps.support = diagnose(S); }
 
-  /* ---------- 07 独立检测（Independent Verification） ---------- */
+  /* ---------- 07 独立检测（Independent Verification · 分维封章增量复验） ---------- */
   const score = (j) => { if (!j) return null; const r = j.ac / j.total; return r === 1 ? 1 : r >= 0.5 ? 0.5 : 0; };
   function verifySubmit(S, p) {
-    S.verify.tries++; const tr = S.verify.tries;
-    if (p.skip) { S.verify.status = 'skipped'; S.verify.parts = null; note(S, 'student', '跳过独立检测：知识点记为「待检测」'); S.snaps.verify = diagnose(S); return; }
-    const task = D.CODE[D.VERIFY.code]; const j = judge(task, p.code); const c = score(j);
-    addEv(S, { stage: 'verify', try: tr, task: 'vcode', title: `独立检测 · ${task.name}`, kind: '程序判题', dims: task.dims, ok: c, conf: null, misc: null, note: j ? `${j.ac} / ${j.total} 个测试点通过` : '未作答' });
-    const parts = { c, judge: j, mcq: {} };
-    D.VERIFY.mcq.forEach((m) => {
-      const a = p[m.id] || null; const ok = a ? (a === m.answer ? 1 : 0) : null; parts.mcq[m.id] = ok;
-      addEv(S, { stage: 'verify', try: tr, task: m.id, title: `独立检测 · ${DIM_NAME[m.dim]}`, kind: '标准答案', dims: [m.dim], ok, conf: null, misc: null, note: a ? `选择 ${a}` : '未作答' });
+    const prevPassed = p.fresh ? {} : verifyPassed(S);
+    if (p.fresh) S.verify.passed = {};
+    else S.verify.passed = Object.assign({}, prevPassed);
+    const lockedCount = Object.keys(prevPassed).length;
+    if (p.skip) {
+      if (lockedCount > 0) {
+        S.verify.status = 'partial';
+        note(S, 'student', `暂不复验：已验证通过的 ${lockedCount} 题继续保留封章`);
+      } else {
+        S.verify.tries++;
+        S.verify.status = 'skipped'; S.verify.parts = null;
+        note(S, 'student', '跳过独立检测：知识点记为「待检测」');
+      }
+      S.snaps.verify = diagnose(S);
+      return;
+    }
+    const prevParts = S.verify.parts || { mcq: {} };
+    const task = D.CODE[D.VERIFY.code];
+    const lockVcode = !!prevPassed.vcode;
+    const j = lockVcode ? (prevParts.judge || null) : judge(task, p.code);
+    const c = lockVcode ? 1 : score(j);
+
+    const mcqEval = D.VERIFY.mcq.map((m) => {
+      const locked = !!prevPassed[m.id];
+      const a = locked ? m.answer : (p[m.id] || null);
+      const ok = locked ? 1 : (a ? (a === m.answer ? 1 : 0) : null);
+      return { m, locked, a, ok };
     });
-    const pt = D.PROG[D.VERIFY.prog]; const pj = judgeSrc(pt, (p.prog || '').trim() === pt.initial.trim() ? null : p.prog); const pc = score(pj);
-    parts.p = pc; parts.pjudge = pj; parts.src = p.prog || null;
-    addEv(S, { stage: 'verify', try: tr, task: 'vprog', title: `独立检测 · ${pt.name}（编程）`, kind: '程序判题', dims: pt.dims, ok: pc, conf: null, misc: null, note: pj ? (pj.ce ? '代码无法通过编译' : `${pj.ac} / ${pj.total} 个测试点通过`) : '未作答' });
+
+    const pt = D.PROG[D.VERIFY.prog];
+    const lockVprog = !!prevPassed.vprog;
+    const pj = lockVprog ? (prevParts.pjudge || null) : judgeSrc(pt, (p.prog || '').trim() === pt.initial.trim() ? null : p.prog);
+    const pc = lockVprog ? 1 : score(pj);
+
+    const unlockedScores = [
+      ...(lockVcode ? [] : [c]),
+      ...mcqEval.filter((x) => !x.locked).map((x) => x.ok),
+      ...(lockVprog ? [] : [pc]),
+    ];
+
+    // 增量复验中若未答任何待复验题目，保留既有封章与部分通过状态，不覆盖为 skipped
+    if (lockedCount > 0 && unlockedScores.every((v) => v === null)) {
+      S.verify.status = 'partial';
+      S.snaps.verify = diagnose(S);
+      return;
+    }
+
+    S.verify.tries++; const tr = S.verify.tries;
+    if (!lockVcode) {
+      const ev = addEv(S, { stage: 'verify', try: tr, task: 'vcode', title: `独立检测 · ${task.name}`, kind: '程序判题', dims: task.dims, ok: c, conf: null, misc: null, note: j ? `${j.ac} / ${j.total} 个测试点通过` : '未作答' });
+      if (c === 1) S.verify.passed.vcode = ev.id;
+    }
+    const parts = { c, judge: j, mcq: {}, locked: Object.keys(prevPassed) };
+    mcqEval.forEach(({ m, locked, a, ok }) => {
+      parts.mcq[m.id] = ok;
+      if (!locked) {
+        const ev = addEv(S, { stage: 'verify', try: tr, task: m.id, title: `独立检测 · ${DIM_NAME[m.dim]}`, kind: '标准答案', dims: [m.dim], ok, conf: null, misc: null, note: a ? `选择 ${a}` : '未作答' });
+        if (ok === 1) S.verify.passed[m.id] = ev.id;
+      }
+    });
+    parts.p = pc; parts.pjudge = pj; parts.src = lockVprog ? (prevParts.src || null) : (p.prog || null);
+    if (!lockVprog) {
+      const ev = addEv(S, { stage: 'verify', try: tr, task: 'vprog', title: `独立检测 · ${pt.name}（编程）`, kind: '程序判题', dims: pt.dims, ok: pc, conf: null, misc: null, note: pj ? (pj.ce ? '代码无法通过编译' : `${pj.ac} / ${pj.total} 个测试点通过`) : '未作答' });
+      if (pc === 1) S.verify.passed.vprog = ev.id;
+    }
+
     const m = Object.values(parts.mcq); const right = m.filter((x) => x === 1).length;
     const scores = [c, ...m, pc];
     if (scores.every((v) => v === null)) {
@@ -325,7 +514,8 @@
     const partial = (scores.includes(null) && scores.some((v) => v > 0)) || c || pc || right > 1;
     S.verify.status = scores.every((v) => v === 1) ? 'pass' : partial ? 'partial' : 'fail';
     S.verify.parts = parts; S.snaps.verify = diagnose(S);
-    note(S, 'sys', `独立检测结果：${{ pass: '通过', partial: '部分通过', fail: '未通过' }[S.verify.status]}`);
+    const label = { pass: '通过', partial: '部分通过', fail: '未通过' }[S.verify.status];
+    note(S, 'sys', lockedCount > 0 ? `独立检测增量复验：${label}（已保留前轮通过的 ${lockedCount} 题）` : `独立检测结果：${label}`);
   }
   function starSubmit(S, n, ch) {
     if (S.verify.status !== 'pass' || (n === 5 && S.star4.status !== 'pass')) return;
@@ -348,10 +538,12 @@
   ];
   function pathAdvice(S) {
     const v = S.verify.status, s4 = S.star4.status, s5 = S.star5.status; const p = pickStrategy(S, true);
+    const passedCnt = Object.keys(verifyPassed(S)).length;
+    const remainCnt = VERIFY_TASKS.length - passedCnt;
     const O = {
       verify: { id: 'verify', lane: 'remed', label: '完成独立检测', desc: '4 道题，无提示，约 10 分钟。', fit: '尚未检测时' },
       support: { id: 'support', lane: 'remed', label: p.primary ? `补差：${D.STRATEGIES[p.primary].name}` : '补差：再进行一轮辅导', desc: p.primary ? D.STRATEGIES[p.primary].short + '。' : '回到针对辅导，再完成一轮练习。', fit: '仍有能力未达到要求时' },
-      reverify: { id: 'reverify', lane: 'remed', label: '重新进行独立检测', desc: '不经过辅导，直接再检测一次。', fit: '认为上次属于失误时' },
+      reverify: { id: 'reverify', lane: 'remed', label: passedCnt > 0 && remainCnt > 0 ? `继续复验剩余 ${remainCnt} 题` : '重新进行独立检测', desc: passedCnt > 0 && remainCnt > 0 ? `已通过的 ${passedCnt} 题自动锁定免重做，仅复验未通过或未答的 ${remainCnt} 题。` : '不经过辅导，直接再检测一次。', fit: '认为上次属于失误时' },
       star4: { id: 'star4', lane: 'deepen', label: '拔高：四星任务「旋转数组的最小值」', desc: '在新的约束下独立完成。通过后，本知识点记为「已掌握」。', fit: '独立检测通过后' },
       star5: { id: 'star5', lane: 'deepen', label: '挑战：五星任务「分巧克力」', desc: '竞赛风格的综合题，不影响已有的掌握结论。', fit: '学有余力时' },
       next: { id: 'next', lane: 'next', label: '查看学习报告', desc: '查看五项能力的验证结果和建议的后续知识点。', fit: '五项能力全部验证后' },
@@ -360,9 +552,9 @@
     };
     if (!v || v === 'skipped') return { rule: 0, rec: 'remed', title: '完成独立检测', why: '先独立完成 4 道题，再做一道四星任务，看看换个条件还能不能用二分查找。', options: [O.verify, O.explore, O.report] };
     if (v !== 'pass') {
-      if (!p.primary) return { rule: 1, rec: 'remed', title: '重新进行独立检测', why: '这次检测还有题目没答。再做一次，看看能否独立完成全部 4 道题。', options: [O.reverify, O.report] };
+      if (!p.primary) return { rule: 1, rec: 'remed', title: passedCnt > 0 ? `复验剩余 ${remainCnt} 题` : '重新进行独立检测', why: passedCnt > 0 ? `已有 ${passedCnt} 题独立验证通过并锁定，只需补完剩余 ${remainCnt} 题。` : '这次检测还有题目没答。再做一次，看看能否独立完成全部 4 道题。', options: [O.reverify, O.report] };
       const weak = p.list.map((k) => DIM_NAME[D.STRATEGIES[k].dim]).join('、');
-      return { rule: 1, rec: 'remed', title: '补差', why: `独立检测${v === 'partial' ? '部分通过' : '未通过'}，${weak}尚未达到要求。建议针对未通过的部分再辅导一轮，然后重新检测。`, options: [O.support, O.reverify, O.report] };
+      return { rule: 1, rec: 'remed', title: '补差', why: `独立检测${v === 'partial' ? '部分通过' : '未通过'}，${passedCnt > 0 ? `已通过的 ${passedCnt} 题已封章免重做；` : ''}${weak}尚未达到要求。建议先针对薄弱项辅导一轮，再${passedCnt > 0 ? `仅复验剩余 ${remainCnt} 题` : '重新检测'}。`, options: [O.support, O.reverify, O.report] };
     }
     if (!s4) return { rule: 2, rec: 'deepen', title: '拔高', why: '独立检测通过，概念理解、算法推理、代码实现、复杂度分析均已验证。迁移能力尚未验证，完成四星任务后即可达到本知识点的掌握标准。', options: [O.star4, O.explore, O.report] };
     if (s4 !== 'pass' && S.star4.remed) return { rule: 3, rec: 'remed', title: '重做四星任务', why: '四星任务未通过后，你已完成一轮补差辅导。现在重做四星任务，检验条件变化后能否独立写对。', options: [Object.assign({}, O.star4, { label: '重做四星任务「旋转数组的最小值」', lane: 'remed' }), O.support, O.report] };
@@ -387,8 +579,8 @@
       body: !S.support.offered ? '' : rounds.length || S.support.cur ? [...rounds, ...(S.support.cur && !S.support.cur.finished ? [S.support.cur] : [])].map((r) => `「${D.STRATEGIES[r.strategy].name}」：${r.reason}`).join(' ') : S.support.noneReason });
     steps.push({ t: '学生的选择', done: S.support.done || rounds.length > 0, ids: rounds.filter((r) => r.ev).map((r) => r.ev),
       body: rounds.length ? rounds.map((r) => (r.decision === 'decline' ? `跳过了「${D.STRATEGIES[r.strategy].name}」（不影响能力评估）` : `${r.from && r.from !== 'path' ? '更换为' : '接受了'}「${D.STRATEGIES[r.strategy].name}」，${r.solved ? `在 ${lvName(r.level)} 下完成` : r.capped ? '提示到上限仍未完成' : '提前结束了本轮辅导'}`)).join('；') + '。' : S.support.done ? '未进行辅导，直接进入独立检测。' : '' });
-    steps.push({ t: '独立检测结果', done: !!S.verify.status, ids: ids((e) => e.stage === 'verify' && (e.try || 1) === S.verify.tries),
-      body: S.verify.status ? { pass: '在没有任何提示的情况下全部通过。', partial: '在没有提示的情况下部分通过。', fail: '在没有提示的情况下未通过。', skipped: '已跳过独立检测：知识点记为「待检测」，不记为掌握。' }[S.verify.status] : '' });
+    steps.push({ t: '独立检测结果', done: !!S.verify.status, ids: verifyLatest(S).map((e) => e.id),
+      body: S.verify.status ? { pass: '在没有任何提示的情况下全部通过。', partial: '在没有提示的情况下部分通过（已通过的题目锁定免重做）。', fail: '在没有提示的情况下未通过。', skipped: '已跳过独立检测：知识点记为「待检测」，不记为掌握。' }[S.verify.status] : '' });
     const before = sn.rapid, after = diagnose(S); const f = (x) => (x ? 'L' + x : '未评估');
     steps.push({ t: '能力评估更新', done: !!S.verify.status, ids: [],
       body: S.verify.status && before ? D.DIMS.map((x) => { const a = before.dims[x.id], b = after.dims[x.id]; return a.level === b.level && a.phase === b.phase ? null : `${x.name} ${f(a.level)}${a.phase === 'pencil' ? '（初步评估）' : ''} → ${f(b.level)}${b.phase === 'seal' ? '（已验证）' : ''}`; }).filter(Boolean).join('；') || '各项能力没有变化。' : '' });
@@ -438,7 +630,7 @@
   }
   function autoTo(S, target) { let g = 0; while (stageIdx(S.stage) < stageIdx(target) && g++ < 12) auto(S); }
 
-  const KP = { runBinary, judge, judgeSrc, PATH_RULES, lvName, complete, newSession, go, stageIdx, addEv, note, diagnose, dimState, proven, rapidFinish, reflectAnswer, pickDeep, deepSubmit,
+  const KP = { runBinary, judge, judgeSrc, judgeSample, verifyLatest, verifyPassed, PATH_RULES, lvName, complete, defaultProfile, normalizeProfile, newSession, go, stageIdx, addEv, note, diagnose, dimState, proven, reviewAdvice, rapidFinish, reflectAnswer, pickDeep, deepSubmit,
     pickStrategy, offer, supportDecide, supportTry, supportHintUp, supportGiveUp, canSupportMore, supportMore, supportDone, verifySubmit, starSubmit, pathAdvice, trace, auto, autoTo, DIM_NAME };
   if (typeof module !== 'undefined' && module.exports) module.exports = KP; else root.KP = KP;
 })(typeof window !== 'undefined' ? window : globalThis);

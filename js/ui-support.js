@@ -19,11 +19,14 @@
     else { if (!A.U.pick[k]) return A.toast('请先选择一个选项'); p = { a: A.U.pick[k] }; }
     const right = K.supportTry(S, p); A.U.wrong[k] = !right; delete A.U.amb.sup; if (right) { A._top = true; return; }
     A._focus = '.pro, .wrongbar';
-    /* 主动介入：连续 2 次没有通过时，询问一次是否需要升级提示 */
-    if (c.tries >= 2 && !A.U.pro.sup && !c.capped && c.level < 4 && st.hints.length) { A.U.pro.sup = 'show'; K.note(S, 'proactive', `主动介入：连续 ${c.tries} 次没有通过，询问是否升级提示`); } };
+    /* 主动介入：连续 2 次没有通过时，询问一次是否需要升级提示（遵守提醒偏好） */
+    if (c.tries >= 2 && !A.U.pro.sup && !c.capped && c.level < 4 && st.hints.length && A.profile().remindMode !== 'manual') { A.U.pro.sup = 'show'; K.note(S, 'proactive', `主动介入：连续 ${c.tries} 次没有通过，询问是否升级提示`); } };
 
-  /* 提示阶梯：4 级提示 + 撤除提示后的独立检测 */
-  const ladder = (c) => `<ol class="ladder">${D.LADDER.map((l) => `<li class="${l.lv < 5 && l.lv >= c.startLevel && l.lv <= c.level ? 'on' : ''}${l.lv === c.level ? ' cur' : ''}${l.lv === 5 ? ' end' : ''}"><span>${l.lv === 5 ? A.icon('flag', 13) : 'L' + l.lv}</span><b>${l.name}</b></li>`).join('')}</ol>`;
+  /* 提示阶梯：4 级渐隐支架 + 撤除提示后的独立检测 */
+  const ladder = (c) => `<div class="ladder-wrap">
+    <div class="ladder-note"><span class="tag blue">${c.level >= 5 ? '提示已撤除' : `渐隐支架 · L${c.level} / 4`}</span><span>${c.level >= 5 ? '接下来进入无提示独立检测，验证真实掌握' : '按需逐级给提示，完成后仍需通过无提示独立检测才计为掌握'}</span></div>
+    <ol class="ladder">${D.LADDER.map((l) => `<li class="${l.lv < 5 && l.lv >= c.startLevel && l.lv <= c.level ? 'on' : ''}${l.lv === c.level ? ' cur' : ''}${l.lv === 5 ? ' end' : ''}"><span>${l.lv === 5 ? A.icon('flag', 13) : 'L' + l.lv}</span><b>${l.name}</b></li>`).join('')}</ol>
+  </div>`;
   const dimLine = (S, st) => { if (st.dim === 'meta') return ['自我评价', '作答正确，但把握程度偏低']; const ds = K.diagnose(S).dims[st.dim]; return [K.DIM_NAME[st.dim], `${A.lv(ds)} ${A.evchips(ds.ids)}`]; };
 
   /* ---------- 辅导建议 ---------- */
@@ -41,9 +44,14 @@
   const lowTable = (S) => { const evs = S.evidence.filter((e) => e.stage === 'rapid' || e.stage === 'deep').filter((e) => e.ok === 1);
     return `<table class="tbl"><thead><tr><th>作答记录</th><th>题型</th><th>结果</th><th>你的把握程度</th></tr></thead><tbody>${evs.map((e) => `<tr><td>${A.evchips([e.id])}</td><td>${e.kind}</td><td>${A.mark(1)} 正确</td><td>${e.conf ? (e.conf === 'low' ? `<span class="tag gold">${A.CONF[e.conf]}</span>` : A.CONF[e.conf]) : '<span class="faint">—</span>'}</td></tr>`).join('')}</tbody></table>
       <p class="info">以上 ${evs.length} 道题全部作答正确，其中 ${evs.filter((e) => e.conf === 'low').length} 道的把握程度为「不太确定」。实际表现高于自我评价。</p>`; };
+  const SUP_REVIEW = { s1: [1, '', '回看分界线讲解'], s2: [4, 'twoElem', '用两个数再看一次'], s3: [5, 'notFound', '回看边界与排错'], s4: [6, '', '回看折半效率'], s5: [4, '', '回看两种边界对照'] };
   const working = (S, c) => { const st = ST(c), k = key(c), t = st.task; const wrong = A.U.wrong[k];
+    const rv = SUP_REVIEW[c.strategy];
+    const prevHints = st.hints.slice(c.startLevel - 1, Math.max(c.startLevel - 1, c.level - 1));
+    const curHintText = st.hints[c.level - 1];
     const hints = st.hints.length ? `<section class="card hints">${ladder(c)}
-      <ol class="hintlist">${st.hints.slice(c.startLevel - 1, c.level).map((h, i) => { const lv = c.startLevel + i; return `<li class="${lv === c.level ? 'new' : ''}"><span class="hl-k">L${lv} ${D.LADDER[lv - 1].name}</span><div>${h}</div></li>`; }).join('')}</ol></section>` : '';
+      <ol class="hintlist"><li class="new"><span class="hl-k">本层新增 · L${c.level} ${D.LADDER[c.level - 1].name}</span><div>${curHintText}</div></li></ol>
+      ${prevHints.length ? `<details class="fold hint-old"><summary>回看上一级提示（${prevHints.length} 条）</summary><div class="fold-b"><ol class="hintlist">${prevHints.map((h, i) => { const lv = c.startLevel + i; return `<li><span class="hl-k">L${lv} ${D.LADDER[lv - 1].name}</span><div>${h}</div></li>`; }).join('')}</ol></div></details>` : ''}</section>` : '';
     let body;
     if (t.kind === 'code') { const task = D.CODE[t.codeTask]; const cs = A.cst(k, task, c.level === 4 ? st.l4fill : null); body = `<p class="stem">${task.statement}</p>${A.codeBlock(k, task)}${wrong ? A.judgeTable(cs.last, { trace: true }) : ''}`; }
     else if (t.kind === 'reflect') body = `${lowTable(S)}<p class="stem" style="margin-top:18px">${t.stem}</p>${A.mcq(k, t.options)}`;
@@ -52,12 +60,13 @@
     const bar = !wrong ? '' : A.U.pro.sup === 'show' ? A.pro({ why: `已经连续 ${c.tries} 次没有通过`, text: `试试下一级「${D.LADDER[c.level].name}」？`,
         acts: [['查看下一级提示', 'shint', ' data-pro="1"', ''], ['我再试试', 'prox', ' data-k="sup"'], ['换一种方式', 'sswitch', ' data-pro="1"']] })
       : `<div class="wrongbar">${A.mark(0)}<div><b>${t.kind === 'code' ? '仍有测试点未通过。' : '回答不正确。'}</b><span>${c.capped ? '已用完提示，可换一种方式再练。' : c.level < 4 && st.hints.length ? '可以再试一次，或查看下一级提示。' : '对照提示再试一次。'}</span></div><span class="sp"></span>
+      ${rv ? `<button class="btn plain sm" data-act="reviewLesson" data-sec="${rv[0]}" data-preset="${rv[1]}">${rv[2]}</button>` : ''}
       <button class="btn ghost sm" data-act="sswitch">更换方式</button></div>`;
     const alts = Object.keys(D.STRATEGIES).filter((x) => x !== 's6' && x !== c.strategy);
     return `${hints}<section class="card q"><div class="qhead"><span class="qno">辅导练习</span><span class="tag blue">${st.name}</span>${st.dim === 'meta' ? '' : `<span class="tag">${K.DIM_NAME[st.dim]}</span>`}<span class="sp"></span><span class="faint small">已提交 ${c.tries} 次</span></div>${body}
       ${ask ? A.amb('sup', [...(c.level < 4 ? ['hint'] : []), 'chk', ...(t.kind === 'code' ? ['explain'] : [])]) : ''}${bar}
       ${A.U.switching ? `<div class="alts">${alts.map((id) => { const x = D.STRATEGIES[id]; return `<button class="alt" data-act="sto" data-id="${id}"><b>${x.name}</b><span>${x.short}</span><span class="tag">${K.DIM_NAME[x.dim]}</span></button>`; }).join('')}</div>` : ''}
-      <div class="actions"><span class="sp"></span><button class="btn${c.capped ? '' : ' plain'}" data-act="sgiveup">结束本轮</button>${c.capped ? '' : `<button class="btn" data-act="ssub">${t.kind === 'reflect' ? '确认' : '提交'}${A.icon('arrow', 16)}</button>`}</div></section>`; };
+      <div class="actions">${rv ? `<button class="btn plain sm" data-act="reviewLesson" data-sec="${rv[0]}" data-preset="${rv[1]}">${rv[2]}（保留作答）</button>` : ''}<span class="sp"></span><button class="btn${c.capped ? '' : ' plain'}" data-act="sgiveup">结束本轮</button>${c.capped ? '' : `<button class="btn" data-act="ssub">${t.kind === 'reflect' ? '确认' : '提交'}${A.icon('arrow', 16)}</button>`}</div></section>`; };
 
   /* ---------- 本轮结束 ---------- */
   const rounds = (S) => { const rs = S.support.rounds; if (!rs.length) return '';

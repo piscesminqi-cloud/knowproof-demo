@@ -5,6 +5,14 @@
   const smooth = n => clamp(n) ** 2 * (3 - 2 * clamp(n));
   const envelope = (t, end, attack, release) => smooth(t / attack) * smooth((end - t) / release);
   const { sin, cos, PI } = Math;
+  // 15 秒没有任何操作时，小证停在当前的自然姿势，不再逐帧重绘；任意操作立即恢复。
+  let lastActive = Date.now();
+  const sleepers = new Set();
+  const poke = () => {
+    lastActive = Date.now();
+    for (const wake of sleepers) wake();
+  };
+  for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) document.addEventListener(type, poke, { passive:true });
 
   // 一次提交可能同时生成多条作答记录。仅对本次公开的整体结果做反应。
   let previous;
@@ -116,7 +124,16 @@
       attr('smile', 'fill', small ? '#ea7e78' : 'none');
     }
 
+    const wake = () => {
+      sleepers.delete(wake);
+      if (!frame && ready && !paused && !reduce.matches) frame = requestAnimationFrame(animate);
+    };
     function animate(now) {
+      if (mode === 'idle' && time - since > 2.5 && time < nextBlink && Date.now() - lastActive > 15000) {
+        frame = last = 0;
+        sleepers.add(wake);
+        return;
+      }
       frame = requestAnimationFrame(animate);
       // 普通待机约 24 帧，挥手与说话时提高采样频率。
       if (last && now - last < (time - since < 2.1 || mode !== 'idle' ? 15 : 39)) return;

@@ -9,7 +9,7 @@
   const working = () => { const c = A.S.support.cur; return A.S.stage === 'support' && c && c.decision === 'accept' && !c.finished ? c : null; };
   const isCode = (c) => D.STRATEGIES[c.strategy].task.kind === 'code';
 
-  A.DELAY_ASK_MS = 15000;
+  A.DELAY_ASK_MS = 45000;
   const REMIND_LABELS = [
     ['proactive', '主动陪伴'],
     ['stuck', '卡住再提醒'],

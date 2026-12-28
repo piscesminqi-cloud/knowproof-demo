@@ -58,6 +58,8 @@
 .pro-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pro-why { font-size: 12.5px; color: var(--ink3); } .pro-why::before { content: "触发原因："; }
 .pro > p { margin: 8px 0 0 !important; font-size: 14.5px; }
+.pro-loading { color: var(--ink3); font-style: italic; animation: kp-pulse 1.4s ease-in-out infinite; }
+@keyframes kp-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 .pro-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .propose .pro-h { margin: -2px 0 0; }
 

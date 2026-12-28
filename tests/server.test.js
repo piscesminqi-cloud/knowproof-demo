@@ -381,3 +381,31 @@ test('/api/evaluate 支持文字题语义评分与诊断解读，并严格过滤
     body: JSON.stringify({ kind: 'rubric', taskId: 'fix', answer: '越界任务编号应被拒绝' })
   }), 400);
 });
+
+test('/api/evaluate 支持实时主动介入 nudge，并在独立检测阶段硬拦截', async () => {
+  const s = createServer({
+    apiKey,
+    fetchImpl: async () => Response.json({
+      choices: [{ message: { content: '{"why":"边界取整卡壳","text":"刚才两个数 [60,75] 时 mid 落在了哪里？先算一次 (0+1)>>1 看看区间有没有缩窄？"}' } }]
+    })
+  });
+  const okRes = await request(s, '/api/evaluate', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'nudge', scene: 'support', stage: 'support', detail: '针对辅导「边界排错」，连续2次 TLE。' })
+  });
+  assert.equal(okRes.status, 200);
+  const body = okRes.json();
+  assert.equal(body.source, 'llm');
+  assert.equal(body.why, '边界取整卡壳');
+  assert.match(body.text, /mid/);
+
+  checkError(await request(s, '/api/evaluate', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'nudge', scene: 'support', stage: 'verify', detail: '独立检测期间企图触发主动介入' })
+  }), 403);
+
+  checkError(await request(s, '/api/evaluate', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'nudge', scene: 'unknown_scene', stage: 'material', detail: '非法场景' })
+  }), 400);
+});

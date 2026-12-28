@@ -20,7 +20,20 @@
     const right = K.supportTry(S, p); A.U.wrong[k] = !right; delete A.U.amb.sup; if (right) { A._top = true; return; }
     A._focus = '.pro, .wrongbar';
     /* 主动介入：连续 2 次没有通过时，询问一次是否需要升级提示（遵守提醒偏好） */
-    if (c.tries >= 2 && !A.U.pro.sup && !c.capped && c.level < 4 && st.hints.length && A.profile().remindMode !== 'manual') { A.U.pro.sup = 'show'; K.note(S, 'proactive', `主动介入：连续 ${c.tries} 次没有通过，询问是否升级提示`); } };
+    if (c.tries >= 2 && !A.U.pro.sup && !c.capped && c.level < 4 && st.hints.length && A.profile().remindMode !== 'manual') {
+      A.U.pro.sup = 'show';
+      K.note(S, 'proactive', `主动介入：连续 ${c.tries} 次没有通过，询问是否升级提示`);
+      const nextLvName = D.LADDER[c.level]?.name || '下一级提示';
+      let failDetail = '';
+      if (st.task.kind === 'code') {
+        const cs = A.U.code[k];
+        const bad = cs?.last?.results?.find((r) => r.verdict !== 'AC');
+        failDetail = `编程填空，学生填的空：${JSON.stringify(p.c)}；首个失败测试点：${bad ? `${bad.verdict} (${bad.show})` : '未通过'}`;
+      } else {
+        failDetail = `选择题，学生本次选了 ${p.a}（未答对）`;
+      }
+      A.requestNudge?.('sup-' + c.strategy, 'support', `针对辅导「${st.name}」，当前提示等级 L${c.level}，下一级为「${nextLvName}」，连续第 ${c.tries} 次未通过。${failDetail}。请给一句轻点拨并询问是否查看下一级提示。`);
+    } };
 
   /* 提示阶梯：4 级渐隐支架 + 撤除提示后的独立检测 */
   const ladder = (c) => `<div class="ladder-wrap">
@@ -32,8 +45,17 @@
   /* ---------- 辅导建议 ---------- */
   const proposal = (S, c) => { const st = ST(c); const [dn, dv] = dimLine(S, st);
     const alts = (c.alts.length ? c.alts : Object.keys(D.STRATEGIES).filter((x) => x !== 's6')).filter((x) => x !== c.strategy);
+    const propKey = `proposal-${c.strategy}-${S.support.rounds.length}`;
+    if (A.canLiveAi?.() && !A.U.proAi?.[propKey]) {
+      const badEvs = S.evidence.filter((e) => e.ok !== 1 && e.ok !== null).slice(-4).map((e) => `${e.id}:${e.kind}(${e.note || '未通过'})`).join('；');
+      A.requestNudge?.(propKey, 'proposal', `推荐辅导策略「${st.name}」（${st.short}），薄弱维度：${dn}；推荐依据：${c.reason}；近期错题证据：${badEvs || '自我把握度偏低'}。`);
+    }
+    const aiProp = A.U.proAi?.[propKey];
+    const pitchHtml = aiProp?.status === 'loading'
+      ? '<p class="pitch pro-loading">小证正在结合你的错题记录整理本轮辅导建议…</p>'
+      : `<p class="pitch">${aiProp?.status === 'ready' ? esc(aiProp.text) : st.pitch}</p>`;
     return `<section class="card propose"><div class="pro-h">${A.mode('pro')}<span class="pro-why">${st.dim === 'meta' ? '答对了却没把握' : `${dn}还需要练习`}</span><span class="sp"></span><span class="tag">约 5 分钟</span></div>
-      <h2>建议试试「${st.name}」</h2><p class="pitch">${st.pitch}</p>
+      <h2>建议试试「${st.name}」</h2>${pitchHtml}
       <p class="pr-weak"><b>${dn}</b>${dv}</p>
       <div class="actions"><button class="btn lg" data-act="saccept">开始辅导${A.icon('arrow', 17)}</button><button class="btn ghost" data-act="sswitch">换一种方式</button><button class="btn plain" data-act="sdecline">跳过辅导，${nextLabel()}</button></div>
       ${A.U.switching ? `<div class="alts"><p class="muted small">选择其他辅导方式：</p>${alts.map((id) => { const x = D.STRATEGIES[id]; return `<button class="alt" data-act="sto" data-id="${id}"><b>${x.name}</b><span>${x.short}</span><span class="tag">${x.dim === 'meta' ? '自我评价' : K.DIM_NAME[x.dim]}</span></button>`; }).join('')}</div>` : ''}
@@ -57,7 +79,7 @@
     else if (t.kind === 'reflect') body = `${lowTable(S)}<p class="stem" style="margin-top:18px">${t.stem}</p>${A.mcq(k, t.options)}`;
     else body = `<p class="stem">${t.stem}</p>${A.quiz.exhibit(t)}${A.mcq(k, t.options)}`;
     const ask = st.hints.length && !c.capped;
-    const bar = !wrong ? '' : A.U.pro.sup === 'show' ? A.pro({ why: `已经连续 ${c.tries} 次没有通过`, text: `试试下一级「${D.LADDER[c.level].name}」？`,
+    const bar = !wrong ? '' : A.U.pro.sup === 'show' ? A.pro({ aiKey: 'sup-' + c.strategy, why: `已经连续 ${c.tries} 次没有通过`, text: `试试下一级「${D.LADDER[c.level].name}」？`,
         acts: [['查看下一级提示', 'shint', ' data-pro="1"', ''], ['我再试试', 'prox', ' data-k="sup"'], ['换一种方式', 'sswitch', ' data-pro="1"']] })
       : `<div class="wrongbar">${A.mark(0)}<div><b>${t.kind === 'code' ? '仍有测试点未通过。' : '回答不正确。'}</b><span>${c.capped ? '已用完提示，可换一种方式再练。' : c.level < 4 && st.hints.length ? '可以再试一次，或查看下一级提示。' : '对照提示再试一次。'}</span></div><span class="sp"></span>
       ${rv ? `<button class="btn plain sm" data-act="reviewLesson" data-sec="${rv[0]}" data-preset="${rv[1]}">${rv[2]}</button>` : ''}

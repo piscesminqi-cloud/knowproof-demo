@@ -169,3 +169,54 @@ test('P0-2 & P0-3b：独立检测已通过题自动封章免重做，编程题�
   assert.equal(A.S.verify.status, 'pass');
   assert.equal(A.K.diagnose(A.S).coreSealed, true);
 });
+
+test('在线模式下 AI 主动介入实时调用 /api/evaluate 生成针对性点拨与动态思考题', async () => {
+  const { A, ctx, app, click } = createApp();
+  const calls = [];
+  Object.assign(ctx, {
+    AbortController,
+    location: { protocol: 'http:' },
+    async fetch(url, options) {
+      if (url === '/api/assistant/status') return { ok: true, status: 200, json: async () => ({ configured: true, model: 'deepseek-chat' }) };
+      assert.equal(url, '/api/evaluate');
+      const body = JSON.parse(options.body);
+      calls.push(body);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          why: body.scene === 'guess' ? '连续偏离中点' : '随堂动态思考',
+          text: body.scene === 'guess'
+            ? '你刚刚连续猜了边缘数 1 和 3，如果下一轮直接猜中间值 51，一次能排除多少个数？'
+            : '如果中点刚好等于 60 ms，为什么不能把中点本身也排除掉？',
+          source: 'llm'
+        })
+      };
+    }
+  });
+  click('start', { to: 'material' });
+  A.U.guess.secret = 73;
+  for (const input of ['1', '3']) {
+    A.U.ins.guess = input;
+    click('guess', { v: 'go' });
+  }
+  assert.equal(A.U.pro.guess, 'show');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].kind, 'nudge');
+  assert.equal(calls[0].scene, 'guess');
+  // 等待异步大模型响应到达
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert.ok(app.innerHTML.includes('你刚刚连续猜了边缘数 1 和 3'));
+
+  // 全 8 节均含 .pro-slot，且点击「和小证聊聊这题」会带入动态思考题到并排对话框
+  click('sec', { i: '2' });
+  assert.ok(app.innerHTML.includes('data-pro-delay="2"'));
+  A.U.proAi['delay-2'] = { status: 'ready', text: '如果中点刚好等于 60 ms，为什么不能把中点本身也排除掉？', why: '随堂动态思考' };
+  A.U.pro.delay = 'sec-2';
+  A.render();
+  assert.ok(app.innerHTML.includes('和小证聊聊这题'));
+  click('delayChat', { sec: '2' });
+  assert.equal(A.U.drawer, 'chat');
+  assert.ok(A.getChatDraft().includes('如果中点刚好等于 60 ms'));
+});

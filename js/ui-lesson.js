@@ -2,7 +2,16 @@
 (function () {
   const A = window.A, D = A.D, K = A.K, esc = A.esc;
   const ask = (...ids) => A.amb('lesson', ids);
-  const sec = (n, title, body, cls = '') => `<section class="card lesson${cls ? ' ' + cls : ''}"><h2 class="sec-h"><span class="no">${String(n).padStart(2, '0')}</span>${title}</h2>${body}</section>`;
+  const sec = (n, title, body, cls = '') => {
+    const idx = n - 1;
+    let out = body;
+    if (!body.includes('data-pro-delay=')) {
+      const slot = `<div class="pro-slot" data-pro-delay="${idx}">${A.U.pro?.delay === 'sec-' + idx ? (A.delayPromptHtml?.(idx) || '') : ''}</div>`;
+      const ambPos = body.lastIndexOf('<div class="amb">');
+      out = ambPos >= 0 ? body.slice(0, ambPos) + slot + body.slice(ambPos) : body + slot;
+    }
+    return `<section class="card lesson${cls ? ' ' + cls : ''}"><h2 class="sec-h"><span class="no">${String(n).padStart(2, '0')}</span>${title}</h2>${out}</section>`;
+  };
   const callout = (ic, html, warn) => `<div class="callout${warn ? ' warnc' : ''}"><span class="ic">${ic}</span><p>${html}</p></div>`;
   const MAIN_SCORES = () => D.DEMO_SCORES.main.q;
   A.lesson = { ask, sec, callout, parts: [] };
@@ -28,7 +37,7 @@
     return `<div class="guess"><div class="g-bar" role="img" aria-label="剩余范围 ${g.lo} 到 ${g.hi}"><div class="live" style="left:${g.lo - 1}%;width:${n}%"></div><div class="lab">${g.done ? `答案是 ${g.secret}` : `${g.lo} ~ ${g.hi}，剩 ${n} 个数`}</div></div>
       <div class="g-ctl">${g.done ? `<b>第 ${g.log.length} 次猜中。</b>` : `<input class="in" inputmode="numeric" placeholder="${g.lo} ~ ${g.hi}" data-in="guess" data-enter="guess" value="${esc(A.U.ins.guess || '')}" aria-label="输入你猜的数"><button class="btn sm" data-act="guess" data-v="go">猜一下</button><button class="btn sm ghost" data-act="guess" data-v="mid">猜中间值 ${(g.lo + g.hi) >> 1}</button>`}
         <button class="btn sm plain" data-act="guess" data-v="reset">${g.done ? '再玩一次' : '换个数'}</button>${g.err ? `<span class="guess-error" role="alert">${g.err}</span>` : ''}</div>
-      ${A.U.pro.guess === 'show' ? A.pro({ why: '你连续两次没有猜中间的数', text: `试试猜 ${(g.lo + g.hi) >> 1}，看看剩下的 ${n} 个数能排除多少？`,
+      ${A.U.pro.guess === 'show' ? A.pro({ aiKey: 'guess', why: '你连续两次没有猜中间的数', text: `试试猜 ${(g.lo + g.hi) >> 1}，看看剩下的 ${n} 个数能排除多少？`,
         acts: [['试一次', 'guess', ' data-v="mid" data-pro="1"', ''], ['自己继续猜', 'prox', ' data-k="guess" data-dk="guess"'], ['换个例子讲讲', 'proalt', ' data-k="guess" data-dk="guess" data-slot="lesson" data-q="guess"']] }) : ''}
       ${g.log.length ? `<div class="g-log" role="status">${g.log.map((x, i) => `<span class="${x[1] === '猜对了' ? 'hit' : ''}">第 ${i + 1} 次　${x[0]}　${x[1]}</span>`).join('')}</div>` : ''}</div>`;
   };
@@ -47,6 +56,9 @@
     if (allowGuessPro && g.off >= 2 && !A.U.pro.guess && v !== g.secret && (v > g.secret ? v - g.lo : g.hi - v) > 1) {
       A.U.pro.guess = 'show';
       K.note(A.S, 'proactive', '主动介入：连续两次没有猜中间值，询问是否试一次猜中间值');
+      const nextLo = v < g.secret ? v + 1 : g.lo, nextHi = v > g.secret ? v - 1 : g.hi;
+      const recent = [...g.log.slice(-2).map((x) => `${x[0]}(${x[1]})`), `${v}(${v < g.secret ? '小了' : '大了'})`].join('、');
+      A.requestNudge?.('guess', 'guess', `1~100猜数字，最新剩余区间 [${nextLo}, ${nextHi}]（共 ${nextHi - nextLo + 1} 个数，中点 ${(nextLo + nextHi) >> 1}），学生最近猜了：${recent}，连续两次偏离中点。`);
     }
     if (v === g.secret) { g.log.push([v, '猜对了']); g.lo = g.hi = v; g.done = true; }
     else if (v > g.secret) { g.log.push([v, '大了']); g.hi = v - 1; }
@@ -348,6 +360,7 @@
     if (w.wrongStreak >= 2 && A.profile().remindMode !== 'manual' && !A.U.proDismissed['walk-two'] && !A.hasActivePro?.('walkTwo')) {
       A.U.pro.walkTwo = 'show';
       K.note(A.S, 'proactive', '主动介入：区间判断连续两次出错，提议看两个数的最小例子');
+      A.requestNudge?.('walkTwo', 'walkTwo', `第3节二分推演（找第一个≥${x}）：当前区间 [${cur.l}, ${cur.r}]，mid=${cur.mid}，q[mid]=${q[cur.mid]}；学生连续第 ${w.wrongStreak} 次选错，本次误选动作：${choice}。`);
     }
   };
 
@@ -505,6 +518,7 @@
     })() : '';
 
     const proTwo = A.U.pro.walkTwo === 'show' && !w.twoElem ? A.pro({
+      aiKey: 'walkTwo',
       why: '这一步连续选错了两次',
       text: '要不要先看一个只有两个数的最小例子，弄清什么时候保留中点，再回到这组数据？',
       acts: [['看两个数的例子', 'walkTwoOpen', '', ''], ['自己想想', 'prox', ' data-k="walkTwo" data-dk="walk-two"']],
@@ -613,6 +627,7 @@
       if (s.wrongStreak >= 2 && A.profile().remindMode !== 'manual' && !A.U.proDismissed['sec4-two'] && !A.hasActivePro?.('sec4Two')) {
         A.U.pro.sec4Two = 'show';
         K.note(A.S, 'proactive', '主动介入：代码更新语句连续两次选错，提议用两个数对照');
+        A.requestNudge?.('sec4Two', 'sec4Two', `第4节把判断写成代码：当前演示 ${s.activeBranch} 分支（${s.activeBranch === 'if' ? 'q[mid]>=60 成立' : 'q[mid]<60 不成立'}），学生连续第 ${s.wrongStreak} 次选错，本次误选语句：${d.v}。`);
       }
     } else {
       s.wrongStreak = 0;
@@ -664,6 +679,7 @@
     const sec4Unpicked = (!isElse && !s.ifAct) || (isElse && !s.elseAct);
 
     const proTwo = A.U.pro.sec4Two === 'show' && !s.twoElem ? A.pro({
+      aiKey: 'sec4Two',
       why: '更新语句连续选错两次',
       text: '要不要用一个只有两个数的例子，快速核对「什么时候动 r、什么时候动 l」？',
       acts: [['看两个数的例子', 'sec4TwoOpen', '', ''], ['自己想想', 'prox', ' data-k="sec4Two" data-dk="sec4-two"']],

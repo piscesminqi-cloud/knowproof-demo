@@ -266,6 +266,8 @@ else r = mid - 1;`;
       if (s.wrongStreak >= 2 && A.profile().remindMode !== 'manual' && !A.U.proDismissed[dk] && !A.hasActivePro?.('sec6Two')) {
         A.U.pro.sec6Two = 'show';
         K.note(A.S, 'proactive', s.tab === 'loop' ? '主动介入：死循环排错连续两次未修对，提议对照两个数' : '主动介入：找不到场景连续两次未选对，提议核对循环结束位置');
+        const pick = s.tab === 'loop' ? s.fixPick : s.existPick;
+        A.requestNudge?.('sec6Two-' + s.tab, 'sec6Two', `第6节排查常见错误，当前场景：${s.tab === 'loop' ? '找最后一个<=60时l=mid死循环排错' : '目标不存在时的循环收尾检查'}，学生连续第 ${s.wrongStreak} 次未修对，本次误选：${pick}。`);
       }
     } else {
       s.wrongStreak = 0;
@@ -337,8 +339,8 @@ else r = mid - 1;`;
     const dk = 'sec6-' + s.tab;
     const proTwo = A.U.pro.sec6Two === 'show' && !s.twoElem ? A.pro(
       s.tab === 'loop'
-        ? { why: '死循环排错连续两次没修对', text: '要不要对照一下两个数 [60, 75] 的取整计算，看看只改 mid 的 +1 为什么就能结束？', acts: [['看两个数对照', 'sec6TwoOpen', '', ''], ['自己想想', 'prox', ` data-k="sec6Two" data-dk="${dk}"`]] }
-        : { why: '目标不存在的收尾连续两次没选对', text: '循环结束只保证区间缩成 1 个数，要不要核对一下循环后 q[l] 的真实值？', acts: [['核对最终候选值', 'sec6TwoOpen', '', ''], ['自己想想', 'prox', ` data-k="sec6Two" data-dk="${dk}"`]] }
+        ? { aiKey: 'sec6Two-loop', why: '死循环排错连续两次没修对', text: '要不要对照一下两个数 [60, 75] 的取整计算，看看只改 mid 的 +1 为什么就能结束？', acts: [['看两个数对照', 'sec6TwoOpen', '', ''], ['自己想想', 'prox', ` data-k="sec6Two" data-dk="${dk}"`]] }
+        : { aiKey: 'sec6Two-notFound', why: '目标不存在的收尾连续两次没选对', text: '循环结束只保证区间缩成 1 个数，要不要核对一下循环后 q[l] 的真实值？', acts: [['核对最终候选值', 'sec6TwoOpen', '', ''], ['自己想想', 'prox', ` data-k="sec6Two" data-dk="${dk}"`]] }
     ) : '';
 
     return sec(6, '先定位错误，再修改一次', `
@@ -553,6 +555,7 @@ else r = mid - 1;`;
     delete A.U.pro.walkTwo;
     delete A.U.pro.sec4Two;
     delete A.U.pro.sec6Two;
+    A.U.proAi = {};
     A._top = true;
   };
   A.views.material = () => {

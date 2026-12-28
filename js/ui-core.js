@@ -405,7 +405,7 @@
     K.go(S, stage);
     if (U.drawer !== 'chat' || stage === 'verify') U.drawer = null;
     U.entryOpen = ''; U.topMore = false; U.tourMenu = false; U.walkFocus = false; U.guideSpot = ''; U.switching = false; U.stamp = false; U.toast = null;
-    U.amb = {}; U.pro = {};
+    U.amb = {}; U.pro = {}; U.proAi = {};
     U.returnTo = opts && opts.keepReturn ? opts.keepReturn : null;
     A._top = true;
   };

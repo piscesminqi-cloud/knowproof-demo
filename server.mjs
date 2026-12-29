@@ -379,6 +379,8 @@ export function createHandler({
   disableThinking,
   publicOrigin = '',
   dailyLimit = publicOrigin ? 2000 : Infinity,
+  maxActive = 2,
+  maxPerMinute = 20,
   fetchImpl = globalThis.fetch
 } = {}) {
   apiKey = apiKey.trim();
@@ -438,7 +440,7 @@ export function createHandler({
       if (today !== day) { today = day; used = 0; }
       if (used >= dailyLimit) return error(res, 429, '今日提问次数已用完，可以继续使用课程讲解。');
       while (recent.length && recent[0] <= now - 60_000) recent.shift();
-      if (active >= 2 || recent.length >= 20) return error(res, 429, '提问太频繁，请稍后再试。');
+      if (active >= maxActive || recent.length >= maxPerMinute) return error(res, 429, '提问太频繁，请稍后再试。');
       recent.push(now);
       active++;
       used++;

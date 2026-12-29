@@ -15,7 +15,12 @@ export default function evaluate(req, res) {
   }
   if (!handlers.has(origin)) {
     const limit = process.env.ASSISTANT_DAILY_LIMIT?.trim();
-    handlers.set(origin, createHandler({ publicOrigin: origin, dailyLimit: limit ? Number(limit) : undefined }));
+    handlers.set(origin, createHandler({
+      publicOrigin: origin,
+      dailyLimit: limit ? Number(limit) : undefined,
+      maxActive: 20,
+      maxPerMinute: 180,
+    }));
   }
   req.url = '/api/evaluate';
   return handlers.get(origin)(req, res);

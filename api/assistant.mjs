@@ -16,7 +16,12 @@ export default function assistant(req, res) {
   }
   if (!handlers.has(origin)) {
     const limit = process.env.ASSISTANT_DAILY_LIMIT?.trim();
-    handlers.set(origin, createHandler({publicOrigin:origin, dailyLimit:limit ? Number(limit) : undefined}));
+    handlers.set(origin, createHandler({
+      publicOrigin: origin,
+      dailyLimit: limit ? Number(limit) : undefined,
+      maxActive: 20,
+      maxPerMinute: 180,
+    }));
   }
   // 状态查询与发送问题复用同一函数，避免分别维护认证状态。
   req.url = ['GET','HEAD'].includes(req.method) ? '/api/assistant/status' : '/api/assistant';
